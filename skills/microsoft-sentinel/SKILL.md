@@ -1,6 +1,6 @@
 ---
 name: microsoft-sentinel
-description: Microsoft Sentinel (Azure Log Analytics) hunting, analytic-rule, and detection authoring guidance — table-domain decision matrix, identity/cloud workload schemas (SigninLogs, AuditLogs, AzureActivity, OfficeActivity, CommonSecurityLog), TimeGenerated discipline, ResultType code patterns, NRT vs scheduled rule constraints, watchlists, ASIM caveats, materialise+arg_max+coalesce TI patterns, row_window_session sessionisation, BehaviorAnalytics/IdentityInfo enrichment. Always pair with kusto-query-language for language-level optimisation. Use for configurations.sentinel blocks in opentide detection rules and Sentinel-first hypotheses.
+description: Microsoft Sentinel (Azure Log Analytics) hunting, analytic-rule, and detection authoring guidance — table-domain decision matrix, identity/cloud workload schemas (SigninLogs, AuditLogs, AzureActivity, OfficeActivity, CommonSecurityLog), TimeGenerated discipline, ResultType code patterns, NRT vs scheduled rule constraints (and the schedule bounds and query-shape rules opentide validate enforces - sentinel_frequency, sentinel_lookback, kql_rule_search_star, kql_rule_union_star, kql_rule_too_long, kql_function_unavailable), watchlists, ASIM caveats, materialise+arg_max+coalesce TI patterns, row_window_session sessionisation, BehaviorAnalytics/IdentityInfo enrichment. Always pair with kusto-query-language for language-level optimisation. Use for configurations.sentinel blocks in opentide detection rules and Sentinel-first hypotheses.
 ---
 
 # Microsoft Sentinel — hunting & detection
@@ -239,6 +239,31 @@ let lookback = ago(14d);
 
 **Lookback rule**: lookback ≥ interval + ~5 min ingestion buffer. Example: 1 h interval → 1 h 15 min lookback.
 
+### What `opentide validate` enforces on a `sentinel` block
+
+These are errors of `opentide validate`, so a rule that breaks one fails before deploy, where Sentinel would refuse it. They need opentide releases after 1.1.0: `opentide explain <code>` prints the page for each only on a release that has it.
+
+**Schedule: write `scheduling.frequency` and `scheduling.lookback` between 5 minutes and 14 days, with the lookback at least the frequency.** In the block these are `scheduling.frequency` and `scheduling.lookback`, for a scheduled rule only (`scheduling.nrt: true` sends neither and is not checked; `frequency` is required unless `nrt` is true).
+
+| Code | Severity | At | Fires when |
+|---|---|---|---|
+| `sentinel_frequency` | error (`validate`, `schema` check) | `scheduling.frequency` | under 5 minutes or over 14 days |
+| `sentinel_lookback` | error (`validate`, `schema` check) | `scheduling.lookback` | under 5 minutes, over 14 days, or shorter than the frequency (durations are compared in seconds: `1h` equals `PT60M`) |
+
+A value that is not a duration is `value_error`, not these. Fix: `frequency: 5m` or more, at most `14d`; `lookback` at least the `frequency` and at most 14 days (`frequency: 1h`, `lookback: 2h`). For a rule that must fire as events arrive, use `scheduling.nrt: true` instead of a short frequency. The check enforces the floor (lookback ≥ frequency, which otherwise leaves gaps between runs); the ingestion buffer above is still your job: size the lookback to the frequency plus ~5 minutes, not to the frequency exactly.
+
+**Query: name the tables the rule reads, and keep the query within 10,000 characters.** A `sentinel` block's query is checked as an analytics rule, by the `queries` check of `opentide validate` and in the editor:
+
+| Code | Severity | Fires when | Fix |
+|---|---|---|---|
+| `kql_rule_search_star` | error | the query contains `search *` (a `search` with no `in (...)` list and a bare `*`) | start from the tables: `SecurityEvent \| where Account == "admin"`, or `search in (SecurityEvent, SigninLogs) "admin"` |
+| `kql_rule_union_star` | error | a bare `*` among a `union`'s tables | `union SecurityEvent, WindowsEvent`; a pattern such as `Sec*` names only the tables it matches and is not reported |
+| `kql_rule_too_long` | error | over 10,000 characters (counted as characters, not bytes, without blank lines and spaces around the query) | move parts into a saved workspace function and call it, or split the rule |
+
+The `exclusions` deploy appends for a tenant are not counted, so a query just under the limit passes `validate` and can still be refused once deploy adds them: leave headroom. A **hunt's** search (`response.procedure.searches`) may still use `search *` and `union *`; there they stay the performance warnings `kql_unscoped_search` and `kql_unscoped_union`. These checks do not apply to a `microsoft_defender` block.
+
+**Functions: do not call Defender's advanced hunting functions in a Sentinel rule.** `FileProfile()`, `DeviceFromIP()`, `SeenBy()` (each called with `invoke`) and `AssignedIPAddresses()` exist only in Defender's advanced hunting. A Log Analytics workspace, where analytics rules run, does not have them, so a rule that calls one fails to run. `kql_function_unavailable` (warning) flags the call, at the function's name, in `opentide lint` (`queries` check) and the editor; `opentide validate` does not fail on it, but `lint --strict` does. Fix: move the query to a `microsoft_defender` block, or read the same data from the workspace's own tables. A workspace that saves a function of its own under one of these names can declare it as a `[[logsources]]` entry in `visibility.toml` with `system = "sentinel"`, and the call is not reported; a function the query defines with `let` is not reported either. Declaring a first `sentinel` log source turns on the log-source check for the platform: every other table the queries read must then be declared too (`kql_table_not_declared`).
+
 ### NRT rules — constraints
 
 | Constraint | Detail |
@@ -331,7 +356,10 @@ Avoid ASIM when:
 - [ ] `ResultType` codes commented with their meaning.
 - [ ] Nested JSON extracted via `tostring()` / `todynamic()`.
 - [ ] `column_ifexists()` used for optional columns.
-- [ ] Analytic rule queries ≤ 10 000 chars.
+- [ ] Analytic rule queries ≤ 10 000 chars, with headroom for deploy-time exclusions (`kql_rule_too_long`).
+- [ ] No `search *` or `union *` in a rule: name the tables (`kql_rule_search_star`, `kql_rule_union_star`).
+- [ ] Scheduled rules: `scheduling.frequency` and `scheduling.lookback` each 5 min – 14 days, lookback ≥ frequency (`sentinel_frequency`, `sentinel_lookback`).
+- [ ] No Defender-only function (`FileProfile`, `DeviceFromIP`, `SeenBy`, `AssignedIPAddresses`) in a Sentinel query (`kql_function_unavailable`).
 - [ ] NRT rules: no `TimeGenerated` filter; ≤ 50 NRT rules per workspace.
 - [ ] `materialize()` used when subquery referenced 2+ times.
 - [ ] `union isfuzzy=true` when combining tables with different schemas.
@@ -347,6 +375,7 @@ Avoid ASIM when:
 | `Failed to resolve column` | Column doesn't exist in this table | Look up correct name in tenant table reference |
 | `Timestamp > ago(7d)` rejected | Wrong time field name | Replace with `TimeGenerated` |
 | `where DeviceId ==` rejected | Defender column in Sentinel | Replace with `Computer` or appropriate field |
+| `invoke FileProfile()` (or `DeviceFromIP`, `SeenBy`, `AssignedIPAddresses`) fails to run; `kql_function_unavailable` | Defender advanced hunting function, absent from the workspace | Move the query to Defender, or read workspace tables (§7) |
 | `Partial content` (HTTP 206) | Large result set truncated | Add `take`/`summarize` |
 
 ### Forensic lookback guidance
