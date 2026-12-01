@@ -104,6 +104,7 @@ DeviceProcessEvents
 
 - Pre-filter `ProcessCommandLine` with `has_any` **before** `parse`/`extract`/`matches regex` — 10–100× faster on this high-cardinality column.
 - Use `invoke FileProfile(SHA1, 1000)` **after** other filters to minimise enrichment lookups.
+- `FileProfile()`, `DeviceFromIP()`, `SeenBy()` (each called with `invoke`) and `AssignedIPAddresses()` exist **only in Defender's advanced hunting**. A Sentinel rule must not call them: a Log Analytics workspace does not have them, and opentide's `kql_function_unavailable` warning (`lint` and the editor) flags a Sentinel query that does. Under `microsoft_defender` they get hover, completion and signature help. Moving a query that uses one to Sentinel means reading the workspace's own tables instead (see `microsoft-sentinel` §7).
 - Parse `AdditionalFields` with `parse_json()` only **after** filtering on `ActionType` — avoids parsing millions of irrelevant rows.
 
 ---
