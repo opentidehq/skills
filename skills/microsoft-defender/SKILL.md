@@ -104,6 +104,7 @@ DeviceProcessEvents
 
 - Pre-filter `ProcessCommandLine` with `has_any` **before** `parse`/`extract`/`matches regex` — 10–100× faster on this high-cardinality column.
 - Use `invoke FileProfile(SHA1, 1000)` **after** other filters to minimise enrichment lookups.
+- `FileProfile()`, `DeviceFromIP()`, `SeenBy()` (each with `invoke`) and `AssignedIPAddresses()` exist **only in Defender's advanced hunting**. Keep them in `microsoft_defender` blocks and Defender hunts: a Sentinel rule runs in a Log Analytics workspace, which does not have them, and fails to run (opentide's `kql_function_unavailable`, see `microsoft-sentinel` §2). Do not copy a Defender query that calls one into a `sentinel` block.
 - Parse `AdditionalFields` with `parse_json()` only **after** filtering on `ActionType` — avoids parsing millions of irrelevant rows.
 
 ---
@@ -286,6 +287,7 @@ Drop the comment header for an NRT rule.
 - [ ] `materialize()` used when subquery referenced 2+ times.
 - [ ] `AdditionalFields` parsed via `parse_json()` after `ActionType` filter.
 - [ ] `FileProfile()` results handle `isempty()` for missing prevalence.
+- [ ] A query ported to Sentinel drops every advanced hunting function (`FileProfile`, `DeviceFromIP`, `SeenBy`, `AssignedIPAddresses`).
 - [ ] Multi-table joins time-windowed; PIDs replaced with `*UniqueId` where applicable.
 - [ ] `configurations.microsoft_defender` sets `query` and `schedule.frequency`; no `lookback` with `NRT`, none shorter than `frequency`.
 - [ ] Every column named in `entities`, `actions` and `alert.custom_details` is projected, in the query's spelling.
@@ -519,6 +521,8 @@ Tenants live in `.opentide/configurations/platforms/microsoft_defender.toml`, wi
 - `opentide validate` checks the KQL offline with Defender's table catalogue: an unknown table is an error (`kql_unknown_table`) under `microsoft_defender`. Declare a custom table as a log source with `system = "microsoft_defender"`. It also checks the block against the columns the query returns (see Validation codes).
 - `opentide validate query --platform microsoft_defender --live` runs the compiled query for one row over the last minute against the tenant's advanced hunting, and fails a query whose output lacks the columns a custom detection needs. It creates no rule.
 - `opentide query --platform microsoft_defender` runs a hunt.
+- Under `microsoft_defender`, the editor knows advanced hunting's own functions (`FileProfile`, `DeviceFromIP`, `SeenBy`, `AssignedIPAddresses`): hover, completion and signature help, from their Microsoft Learn pages. Under `sentinel` the same call is the warning `kql_function_unavailable` (from the opentide release after 1.1.0).
+- Sentinel's rule-query errors (`kql_rule_search_star`, `kql_rule_union_star`, `kql_rule_too_long`) do not apply to a `microsoft_defender` block: Defender's custom detection docs set no such limit. `search *` and `union *` stay the performance warnings `kql_unscoped_search` and `kql_unscoped_union`.
 
 ### Authoring notes
 

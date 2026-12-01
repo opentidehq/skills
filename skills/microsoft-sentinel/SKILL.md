@@ -57,6 +57,12 @@ Wrong column = guaranteed `SYNTAX_ERROR`. Common contamination traps:
 
 **Do not copy Defender column names into Sentinel queries** or vice versa.
 
+### Defender-only functions
+
+`FileProfile()`, `DeviceFromIP()` and `SeenBy()` (each called with `invoke`) and `AssignedIPAddresses()` are Microsoft Defender advanced hunting's own functions. A Log Analytics workspace, where Sentinel's analytics rules run, does not have them, so a Sentinel rule that calls one fails to run. **Never call them in a Sentinel query**: enrich from tables the workspace holds, or write the rule for `microsoft_defender`, where they exist.
+
+opentide reports a call to one in a `sentinel` block or a Sentinel hunt as the warning `kql_function_unavailable` (`opentide lint` and the editor; `validate` does not fail on it, `lint --strict` does). It is a warning because a workspace can save a function of its own under the same name: declare it as a `[[logsources]]` entry with `system = "sentinel"` under its exact name, and the call is not reported (a pattern such as `Device*` declares tables, not the function). Declaring a first `sentinel` log source turns on the log-source check for every other table the queries read. A function the query defines with `let` is not reported either.
+
 ### Sentinel-specific schema considerations
 
 - **Nested JSON**: Many columns (`LocationDetails`, `DeviceDetail`, `ConditionalAccessPolicies`) contain nested JSON requiring `todynamic()` or `parse_json()`.
@@ -235,9 +241,25 @@ let lookback = ago(14d);
 | Alert threshold | Min/Max/Exact | Default: results > 0 |
 | Event grouping | Group all / Per event | Per event = one alert per row (max 150) |
 | Suppression | 1 h – 24 h | Prevent duplicate alerts for same entity |
-| Query length | 1 – 10 000 chars | Move complex logic to `let` |
+| Query length | 1 – 10 000 chars | Move logic into a saved workspace function, or split the rule (`let` does not shorten the query) |
+| Forbidden | `search *`, `union *` | Name the tables the rule reads |
 
-**Lookback rule**: lookback ≥ interval + ~5 min ingestion buffer. Example: 1 h interval → 1 h 15 min lookback.
+**Lookback rule**: lookback ≥ interval + ~5 min ingestion buffer. Example: 1 h interval → 1 h 15 min lookback. The buffer is a recommendation; the hard floor Sentinel enforces at deploy is lookback ≥ interval.
+
+**What opentide checks** (from the opentide release after 1.1.0; `opentide explain <code>` gives each code's full text):
+
+| Code | Severity, where | Rejects |
+|---|---|---|
+| `sentinel_frequency` | error, `validate`'s `schema` check, at `scheduling.frequency` | a frequency under 5 minutes or over 14 days |
+| `sentinel_lookback` | error, `validate`'s `schema` check, at `scheduling.lookback` | a lookback under 5 minutes, over 14 days, or shorter than the frequency (compared in seconds: `1h` equals `PT60M`) |
+| `kql_rule_search_star` | error, `validate`'s `queries` check and the editor | `search *` (a `search` with no `in (...)` list) in a `sentinel` block's query |
+| `kql_rule_union_star` | error, `validate`'s `queries` check and the editor | `union *` (a bare `*` among a `union`'s tables; a pattern such as `Sec*` is not reported) in a `sentinel` block's query |
+| `kql_rule_too_long` | error, `validate`'s `queries` check and the editor | a `sentinel` block's query over 10,000 characters |
+
+- The schedule codes apply to a scheduled rule only: a near-real-time rule (`scheduling.nrt: true`) is not checked, as deploy sends neither value. A value that is not a duration is the `schema` check's `value_error` instead. Fix: `frequency: 5m` to `P14D`, `lookback` at least the frequency and at most 14 days, or `scheduling.nrt: true` for a rule that must fire as events arrive.
+- The three query codes check the `sentinel` block's query as an analytics rule. A Sentinel hunt's search (`response.procedure.searches`) may still use `search *` and `union *`: there they stay the performance warnings `kql_unscoped_search` and `kql_unscoped_union`. A `microsoft_defender` block is not checked for them.
+- `kql_rule_too_long` counts characters, not bytes, without the blank lines and spaces around the query. The `exclusions` deploy appends for a tenant are not counted, so a query just under the limit can pass `validate` and still be refused at deploy: leave headroom.
+- `opentide validate query --file <q>.kql --platform sentinel --position rule` checks a bare query file as a rule; the default `--position search` checks it as a hunt.
 
 ### NRT rules — constraints
 
@@ -331,7 +353,10 @@ Avoid ASIM when:
 - [ ] `ResultType` codes commented with their meaning.
 - [ ] Nested JSON extracted via `tostring()` / `todynamic()`.
 - [ ] `column_ifexists()` used for optional columns.
-- [ ] Analytic rule queries ≤ 10 000 chars.
+- [ ] Analytic rule queries ≤ 10 000 chars, with headroom for deploy's tenant exclusions (`kql_rule_too_long`).
+- [ ] Rule queries name their tables: no `search *` or `union *` (`kql_rule_search_star`, `kql_rule_union_star`).
+- [ ] Scheduled rules: frequency and lookback each 5 min – 14 days, lookback ≥ frequency (`sentinel_frequency`, `sentinel_lookback`).
+- [ ] No Defender advanced hunting function (`FileProfile`, `DeviceFromIP`, `SeenBy`, `AssignedIPAddresses`) called (`kql_function_unavailable`).
 - [ ] NRT rules: no `TimeGenerated` filter; ≤ 50 NRT rules per workspace.
 - [ ] `materialize()` used when subquery referenced 2+ times.
 - [ ] `union isfuzzy=true` when combining tables with different schemas.
@@ -375,5 +400,6 @@ When KQL is wired into a `configurations.sentinel` block in an opentide MDR obje
 - **Inline KQL** still carries the mandatory header block, comment discipline, and FP engineering described above.
 - **Techniques** come from `alert.techniques`/`alert.tactics` when set, otherwise from the objective (§7, ATT&CK v18 alignment). Never copy both.
 - **A misspelt table fails `validate`.** A table that is neither in the catalogue nor declared in `visibility.toml`, but is a near miss of one that is (`SecurityEvnt`), is the error `kql_table_misspelt`, with the table to use. If the workspace really holds that table or function, declare it as a `[[logsources]]` entry with `system = "sentinel"`; other unknown tables stay the `kql_unknown_table` warning.
+- **The schedule and the query are checked as a rule.** `sentinel_frequency`, `sentinel_lookback`, `kql_rule_search_star`, `kql_rule_union_star` and `kql_rule_too_long` fail `validate` (§7, "What opentide checks"); `kql_function_unavailable` is a `lint` warning (§2, "Defender-only functions"). Run `opentide explain <code>` for any of them.
 - **Deploy reads before it writes.** Each rule is read from the workspace first, and `deploy --json` reports `create`, `update` or `unchanged` per rule (not `upsert`); a read ARM refuses fails that rule and writes nothing.
 - Coordinate with `opentide-rule` for the structural placement and `detection-engineering` for hunt-to-rule conversion discipline.

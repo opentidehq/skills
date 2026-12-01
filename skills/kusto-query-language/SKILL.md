@@ -9,6 +9,8 @@ This skill encodes the language-level discipline shared across Microsoft Sentine
 
 > Note on time-field naming: Sentinel tables use `TimeGenerated`. Defender device/email tables use `Timestamp`. The optimisation principles in this skill are identical — always filter on the datetime index first.
 
+> Note on dialect-only functions: `FileProfile()`, `DeviceFromIP()`, `SeenBy()` and `AssignedIPAddresses()` are Microsoft Defender advanced hunting functions, not KQL built-ins. They exist only in Defender's advanced hunting; a Sentinel (Log Analytics) rule must not call them, and opentide warns `kql_function_unavailable` when one does. See `microsoft-defender` §3 and `microsoft-sentinel` §2.
+
 ---
 
 ## 1. Operator hierarchy and string operations
@@ -360,7 +362,7 @@ When KQL is embedded in a record that carries a `rationale` field (hunt query ob
 - [ ] No `has` with terms ≤ 3 chars.
 - [ ] Calculated-column filters replaced with raw-column filters where possible.
 - [ ] Multi-table joins time-windowed via `between`.
-- [ ] Enrichment functions (`FileProfile`, etc.) handle `isempty()`/null cases.
+- [ ] Enrichment functions (`FileProfile`, etc.) handle `isempty()`/null cases, and appear only in Defender queries (`kql_function_unavailable` under Sentinel).
 - [ ] `let` thresholds carry tuning comments.
 - [ ] FP scenarios documented with **actionable triage steps**, not vague phrases.
 
