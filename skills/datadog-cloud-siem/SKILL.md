@@ -405,9 +405,10 @@ The traps that change what a rule matches **without an error** from Datadog:
   word and is not reported.
 - **`&&`, `||` and `!`.** Standing alone between clauses, both APIs read `&&` and `||` as AND and OR,
   and `!` touching what it negates as NOT; the engine warns (`datadog_symbol_operator`) and suggests
-  the word. A space after `!` does not parse. Glued to a term they are not operators: `a&&b` is one
-  term, and `@a:x&&@b:y` leaves a second `:` in the value (`datadog_unescaped_colon`). Write `AND`,
-  `OR`, `NOT` or `-`.
+  the word. A space after `!` does not parse. Glued, they are not reliably operators (also
+  `datadog_symbol_operator`): `alpha&&beta` between free-text words is AND, but `alpha||beta` is one
+  term and `@a:y&&x` matches the value `y&&x`; `@a:x&&@b:y` leaves a second `:` in the value
+  (`datadog_unescaped_colon`). Write `AND`, `OR`, `NOT` or `-`, with spaces.
 - **Accepted, never matched.** Datadog's rule API takes these, so `--live` passes them, and a rule
   holding one never fires on what it seems to: `@port>400` (an error offline, on purpose),
   `@duration:>1s`, `@ip:10.0.0.0/8`, `/regex/`, `"*foo*"`, curly quotes, `#calculated` fields and
