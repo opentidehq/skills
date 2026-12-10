@@ -220,7 +220,7 @@ window to compare, so its signal keys may be `0`. A key the method does not take
 | `threshold` (default) | `window` | Every case has a condition; its numbers are whole (`a > 0.5` is refused) |
 | `new_value` | `learning` (`0d`–`30d`, default `1d`) **or** `learning_threshold` (`0` or `1`), not both; `forget_after` (`1d`–`30d`, **required**, at least `learning`) | Fires on a value of the `new_value` fields unseen while learning. `learning: 0d` alerts on every new value after the first is learned; `learning_threshold` learns until a value has been seen that many times (Datadog's `learningMethod: threshold`). No `window`, and **no case condition** |
 | `anomaly` | `learning` (`1h`, `6h`, `12h`, `1d`, `2d`, `7d`, `14d`), `bucket` (`5m`, `10m`, `15m`, `30m`, `1h`, `3h`), `tolerance` (1–5) | Window `30m`. A case's condition is **optional**; its number is a **percentile**, `0.95`, `0.99`, `0.995` or `0.999`, with `>` or `>=`: `denied > 0.995` fires when the count beats 99.5% of past periods |
-| `impossible_travel` | `learning` (`1d`–`30d`), `baseline_user_locations`, `detect_ip_transitions`; `queries[].location` | Cases have no condition. `learning` turns on the per-user location baseline for that long; `baseline_user_locations: true` alone turns it on for Datadog's own duration; `learning` with `baseline_user_locations: false` is `datadog_detection_option`. May set nothing |
+| `impossible_travel` | `learning` (`1d`–`30d`), `baseline_user_locations`, `detect_ip_transitions`; `queries[].location` | Cases have no condition: Datadog refuses one, and `opentide validate` reports it as `datadog_condition`. `learning` turns on the per-user location baseline for that long; `baseline_user_locations: true` alone turns it on for Datadog's own duration; `learning` with `baseline_user_locations: false` is `datadog_detection_option`. May set nothing |
 
 Under `anomaly`, Datadog fills in what the block leaves out: `bucket` 5 minutes (300 s), `learning`
 1 day (24 h), `tolerance` 5. opentide sends only what the block writes, and its drift compare knows
@@ -319,8 +319,10 @@ severe case first.
   non-ASCII. The tenant's `tags` follow the same rule at deploy.
 - **Derived tags**: deploy adds lower-case `source:<x>` for each plain `source:` term the queries
   name, `tactic:` and `technique:` tags from the rule's ATT&CK techniques (a sub-technique as its
-  parent), `security:attack`, `opentide_uuid:<uuid>`, and the tenant's `tags`. `opentide_uuid` is
-  advisory: only the deployment-state shard proves a rule is opentide's.
+  parent), `security:attack` unless the block's tags already name a `security:` category,
+  `opentide_uuid:<uuid>`, and the tenant's `tags`. `security:` tags are Datadog's rule categories
+  and may combine: tag a compliance rule `security:compliance` (add `security:attack` yourself to
+  keep both). `opentide_uuid` is advisory: only the deployment-state shard proves a rule is opentide's.
 
 ### Blocks written for 1.0
 
