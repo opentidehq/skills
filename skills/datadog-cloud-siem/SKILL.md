@@ -29,7 +29,7 @@ file suffix `.datadog`).
 > **The contract.** opentidehq/specifications holds the platform spec
 > `specs/platforms/datadog-1.0.md` (version **1.2**) and the language spec
 > `specs/languages/datadog-1.0.md` (version **1.1**). RFC 0027 corrected the 1.0 text to what a live
-> Datadog organisation accepts, refuses and matches; RFC 0030 added the third-party, sequence,
+> Datadog organisation accepts, refuses and matches; RFC 0031 added the third-party, sequence,
 > scheduled and signal-correlating forms (section 3, "Rule forms of 1.2"). The schema id stays
 > `platform::datadog::1.0`. opentide 1.1.0 and earlier do not know the platform; opentide 1.2.0
 > implements 1.0, which refuses upper-case tags, `THEN` and parentheses in conditions and sends
