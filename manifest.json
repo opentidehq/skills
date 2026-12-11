@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-11-30T06:57:13Z",
+  "generated_at": "2026-12-11T09:44:50Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -32,7 +32,7 @@
     {
       "slug": "datadog-cloud-siem",
       "name": "datadog-cloud-siem",
-      "description": "Datadog Cloud SIEM detection engineering for opentide: real-time log detection rules as configurations.datadog blocks (queries, detection, cases, signal), the threshold, new value, anomaly and impossible travel methods, the case condition grammar and its undocumented precedence, the Datadog log search syntax and its silent traps (AND binds tighter than OR, lower-case and, curly quotes, wildcards inside quotes, the exclusion dash, @attributes versus bare tags), the engine's rule and search profiles, and how opentide deploys through the v2 Security Monitoring API (validation before every write, unchanged rules not sent, default rules never touched, PREVIEW without notifications), validate query --live through rules/validation and Logs Search, and opentide query. Use when authoring or reviewing Datadog-keyed detection rules, system datadog hunts or .datadog files, or translating a detection from KQL, SPL or Exabeam to Datadog."
+      "description": "Datadog Cloud SIEM detection engineering for opentide: real-time log detection rules as configurations.datadog blocks (queries, detection, cases, signal), the threshold, new value, anomaly, impossible travel, third-party and sequence methods, scheduled rules and calculated fields, rules that correlate other opentide rules' signals, the case condition grammar (parentheses, THEN, case names), the Datadog log search syntax and its silent traps (AND binds tighter than OR, forms Datadog accepts but never matches, curly quotes, wildcards inside quotes, @attributes versus bare tags), the engine's rule and search profiles, and how opentide deploys through the v2 Security Monitoring API (validation first, unchanged rules not sent, default rules untouched), validate query --live through rules/validation and Logs Search, and opentide query. Use when authoring or reviewing Datadog-keyed detection rules, system datadog hunts or .datadog files, or translating a detection from KQL, SPL or Exabeam to Datadog."
     },
     {
       "slug": "detection-engineering",
