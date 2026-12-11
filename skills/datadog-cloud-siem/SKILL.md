@@ -2,13 +2,13 @@
 name: datadog-cloud-siem
 description: >-
   Datadog Cloud SIEM detection engineering for opentide: real-time log detection rules as
-  configurations.datadog blocks (queries, detection, cases, signal), the threshold, new value, anomaly
-  and impossible travel methods, the case condition grammar (parentheses, THEN, case names), the
+  configurations.datadog blocks (queries, detection, cases, signal), the threshold, new value, anomaly,
+  impossible travel, third-party and sequence methods, scheduled rules and calculated fields, rules
+  that correlate other opentide rules' signals, the case condition grammar (parentheses, THEN, case names), the
   Datadog log search syntax and its silent traps (AND binds tighter than OR, forms Datadog accepts
-  but never matches, lower-case and, curly quotes, wildcards inside quotes, the exclusion dash,
-  @attributes versus bare tags), the engine's rule and search profiles, and how opentide deploys
-  through the v2 Security Monitoring API (validation before every write, unchanged rules not sent,
-  default rules never touched, PREVIEW without notifications), validate query --live through
+  but never matches, curly quotes, wildcards inside quotes, @attributes versus bare tags), the engine's rule and search profiles, and how opentide deploys
+  through the v2 Security Monitoring API (validation first, unchanged rules not sent, default rules
+  untouched), validate query --live through
   rules/validation and Logs Search, and opentide query. Use when authoring or reviewing
   Datadog-keyed detection rules, system datadog hunts or .datadog files, or translating a detection
   from KQL, SPL or Exabeam to Datadog.
@@ -27,13 +27,14 @@ file suffix `.datadog`).
 > (what the logs mean), `mitre-attack` (technique mapping).
 
 > **The contract.** opentidehq/specifications holds the platform spec
-> `specs/platforms/datadog-1.0.md` and the language spec `specs/languages/datadog-1.0.md`, both at
-> version **1.1**: RFC 0027 corrected the 1.0 text to what a live Datadog organisation accepts,
-> refuses and matches (opentidehq/specifications#127). The schema id stays `platform::datadog::1.0`.
-> opentide 1.1.0 and earlier do not know the platform; opentide 1.2.0 implements 1.0, which refuses
-> upper-case tags, `THEN` and parentheses in conditions and sends `new_value` rules a window Datadog
-> refuses. The 1.1 behaviour below ships in the release after 1.2.0: check the installed version with
-> `opentide --json info`. Facts still marked **(unverified)** are ones no tenant probe settled: do not
+> `specs/platforms/datadog-1.0.md` (version **1.2**) and the language spec
+> `specs/languages/datadog-1.0.md` (version **1.1**). RFC 0027 corrected the 1.0 text to what a live
+> Datadog organisation accepts, refuses and matches; RFC 0030 added the third-party, sequence,
+> scheduled and signal-correlating forms (section 3, "Rule forms of 1.2"). The schema id stays
+> `platform::datadog::1.0`. opentide 1.1.0 and earlier do not know the platform; opentide 1.2.0
+> implements 1.0, which refuses upper-case tags, `THEN` and parentheses in conditions and sends
+> `new_value` rules a window Datadog refuses. The 1.1 and 1.2 behaviour below ships in the release
+> after 1.2.0: check the installed version with `opentide --json info`. Facts still marked **(unverified)** are ones no tenant probe settled: do not
 > present them as Datadog behaviour.
 
 ---
@@ -324,6 +325,92 @@ severe case first.
   and may combine: tag a compliance rule `security:compliance` (add `security:attack` yourself to
   keep both). `opentide_uuid` is advisory: only the deployment-state shard proves a rule is opentide's.
 
+### Rule forms of 1.2
+
+`detection.method` takes six values: `threshold`, `new_value`, `anomaly`, `impossible_travel`,
+`third_party` and `sequence`. Datadog's `hardcoded` method and the `signal_correlation` rule type are
+not offered: Datadog refuses to create either (`signal_correlation` with `403` even though its
+validation endpoint accepts the body), and a `threshold` rule over `from: signals` replaces the
+second.
+
+**Third-party** turns another product's findings into signals. Each query is a root query (`query`
+and `group_by` only, `datadog_third_party`); every case has a `query` that picks its findings and no
+`condition`. Cases may go unnamed or share a name. `detection.signal_title` (template variables such
+as `{{@title}}`), `default_severity` and `default_notify` cover a finding no case matches.
+
+```yaml
+detection:
+  method: third_party
+  signal_title: "{{@title}}"
+  default_severity: low
+queries:
+  - query: source:guardduty
+    group_by: ["@finding.id"]
+cases:
+  - severity: high
+    query: "@severity:high"
+```
+
+**Sequence** matches steps in order. `detection.steps` holds two to ten steps, each with a `name`
+(`[a-z][a-z0-9_]*`), a `condition` over the queries with whole numbers, and a `window`; every step but
+the first sets `within`, how soon after the step before it it must match. There is no
+`detection.window`. Each case's `condition` names **steps**, not queries (`datadog_sequence`,
+`datadog_condition`).
+
+```yaml
+queries:
+  - name: failed
+    query: source:okta @evt.outcome:FAILURE
+    group_by: ["@usr.email"]
+  - name: success
+    query: source:okta @evt.outcome:SUCCESS
+    group_by: ["@usr.email"]
+detection:
+  method: sequence
+  steps:
+    - { name: brute, condition: failed > 10, window: 10m }
+    - { name: login, condition: success > 0, window: 5m, within: 15m }
+cases:
+  - name: Brute force then login
+    severity: high
+    condition: brute > 0 && login > 0
+```
+
+**Scheduled rules.** Any method may run on a `schedule` instead of in real time: `rrule` (RFC 5545
+without the `RRULE:` prefix, upper case, one `FREQ`), `timezone` (IANA) and an optional `start`
+(`YYYY-MM-DDThh:mm:ss`, no offset; with it, runs are at least 30 minutes apart) (`datadog_schedule`).
+Each run reads the `detection.window` before it. Only a scheduled rule may define
+`calculated_fields` (`name`, `expression`), which its queries read as `#name`
+(`datadog_calculated_field`).
+
+```yaml
+schedule: { rrule: FREQ=HOURLY;INTERVAL=1, timezone: UTC }
+calculated_fields:
+  - { name: host, expression: lower(@network.client.host) }
+queries:
+  - query: "#host:*.example.com"
+```
+
+**Rule references.** A `from: signals` query's `rules` lists the UUIDs of other opentide rules whose
+signals it counts. The file never holds a Datadog id: deploy reads each named rule's id on the tenant
+from deployment state and sends `@workflow.rule.id:(<id> OR …) (<query>)`. In one deploy a named rule
+goes before the rule naming it; a named rule with no id on the tenant fails the naming rule with
+`datadog_rule_reference` before any request. `validate` reports the same code for a UUID that names
+no workspace rule, a rule without a `datadog` block, or the rule itself. The dry run shows each id as
+`<rule:<uuid>>`. A Datadog default rule is written as its own id in the query
+(`@workflow.rule.id:def-000-h6a`).
+
+```yaml
+queries:
+  - name: related
+    from: signals
+    rules: ["5f0e…", "8a1c…"]
+    query: "*"
+    group_by: ["@usr.email"]
+cases:
+  - condition: related > 1
+```
+
 ### Blocks written for 1.0
 
 A 1.0 block that validated still validates under 1.1, but for:
@@ -499,10 +586,13 @@ The lifecycle:
    (`evaluationWindow` reads `detection.window`, `cases[0].condition` reads `cases.0.condition`),
    reasons joined with `; `.
 2. **Create** (no id in `.opentide/states/deployment/`): `POST /security_monitoring/rules`, and the
-   returned id is recorded in the rule's shard. Deploy **never lists rules or finds one by name**:
-   commit the shard, or the next run creates a duplicate. A create that gets no answer or a `5xx`
-   is never resent (`datadog_create_unconfirmed`): look for the rule by name or by the tag
-   `opentide_uuid:<uuid>` before deploying again.
+   returned id is recorded in the rule's shard. Commit the shard: the id is how the next run finds
+   the rule. A create that gets no answer or a `5xx` may have created it, so deploy lists the
+   organisation's custom rules and matches the tag `opentide_uuid:<uuid>`: one match is recorded as
+   the create's id (warning `datadog_create_confirmed`); none sends the create once more, and a
+   second unconfirmed create fails with `datadog_create_unconfirmed`; more than one match fails with
+   `datadog_rule_duplicated`, naming every id, and records nothing. Deploy sends at most four rules of
+   a tenant at once; results, log lines and deployment-state writes follow the plan's order.
 3. **Update** (id recorded): `GET` the rule, then `PUT` only if a property opentide writes differs
    from the compiled body (`name`, `isEnabled`, `queries`, `cases`, `options`, `message`, `tags` as a
    set, `groupSignalsBy`, `hasExtendedTitle`). The compare fills in the method options Datadog adds
@@ -566,7 +656,8 @@ Taking over existing rules:
 | Block constraints | `opentide validate` | `datadog_method_unsupported`, `datadog_duration`, `datadog_window_order`, `datadog_query_name`, `datadog_measure`, `datadog_detection_option`, `datadog_signal_group_by`, `datadog_condition`, `datadog_severity`, `datadog_case_name`, `datadog_tag` (each at its field path), and the warning `datadog_condition_mixed` |
 | Offline engine | `opentide validate`, `validate query --platform datadog` for errors; `lint --check queries` and the editor for warnings and hints | Parse errors, `!` in a term, comparisons without a colon, unescaped colons, `*:term` in a rule, regex operators, `CIDR()` arguments, ranges (an open bound in a search); the accepted-but-never-matched forms and silent traps of section 5 |
 | Live, a block | `opentide validate query --platform datadog --live` | Each rule compiled per tenant (aliases resolved) and sent whole to `POST /security_monitoring/rules/validation`, which creates nothing. `2xx` passes; `400` is `datadog_rule_invalid` with Datadog's reasons, at the block fields they name; a missing alias fails with `datadog_notification_alias`; any other answer is an error, never a pass |
-| Live, a search | `opentide validate query --platform datadog --live --file hunt.datadog` | Each `.datadog` file, on its own, sent to `POST /api/v2/logs/events/search` over the last minute with `page.limit: 1`, on every Datadog tenant. A `200` passes whatever it found; a `400` is `query_rejected` with Datadog's own message (such as `incomplete range query`) at the file's line 1; a `401` or `403` is `authentication_failed` for that tenant, and the next is checked. A `.datadog` file with a rule file, `--uuid` or `--changed` is a usage error. A `system: datadog` hunt in a rule file is checked offline |
+| Live, a search | `opentide validate query --platform datadog --live --file hunt.datadog` | Each `.datadog` file, on its own, sent to `POST /api/v2/logs/events/search` over the last minute with `page.limit: 1`, on every Datadog tenant. A `200` passes whatever it found; a `400` is `query_rejected` with Datadog's own message (such as `incomplete range query`) at the file's line 1; a `401` or `403` is `authentication_failed` for that tenant, and the next is checked. A `.datadog` file with a rule file, `--uuid` or `--changed` is a usage error |
+| Live, a rule's hunts | `opentide validate query --platform datadog --live` | Each `system: datadog` hunt of a rule with a `datadog` block, after the rule, on each tenant the rule's check reaches, through Logs Search as a `.datadog` file; labelled `hunt <n>` by its place in `response.procedure.searches`. A hunt in a rule without a block is checked offline only |
 
 The offline engine is an approximation of a syntax Datadog publishes no grammar for: never report an
 offline pass as Datadog's verdict. The reverse holds too: Datadog's validation accepts queries that
@@ -597,7 +688,9 @@ response:
 ```
 
 A hunt is checked under the `search` profile, so `*:term` is allowed there, and an open range bound
-(`[443 TO *]`) is not.
+(`[443 TO *]`) is not. `opentide lint --file hunt.datadog` lints a query file as one query, and
+`--live` sends each hunt to Logs Search (section 8). `--from` and `--to` take Datadog's relative
+times as well as ISO-8601: `opentide query --platform datadog --file hunt.datadog --from now-7d`.
 
 ---
 
@@ -663,7 +756,7 @@ the hunt in `response.procedure.searches` lands on the signal's entity.
 | Expecting a CI preview run to create a new rule | The production job creates; preview updates |
 | Recording a default rule's id to "manage" it | Not possible; write a rule of your own |
 | The same rule in Terraform and opentide | One owner: remove it from Terraform's state |
-| Resending after `datadog_create_unconfirmed` | Find the rule by name or `opentide_uuid` tag first |
+| Deploying again after `datadog_create_unconfirmed` or `datadog_rule_duplicated` without looking | Find the rules tagged `opentide_uuid:<uuid>` in the console; delete the extras, and record the one kept in the shard |
 | `.opentide/states/deployment/` not committed | Commit it; deploy never adopts by name |
 | Treating a `--live` pass as proof a rule fires | Fix every offline warning too: Datadog accepts forms that never match |
 
@@ -671,7 +764,7 @@ the hunt in `response.procedure.searches` lands on the signal's entity.
 
 ## 12. Authoring checklist
 
-- [ ] The behaviour fits a real-time log detection rule with one of the four methods (not a sequence, a suppression or a default-rule tune).
+- [ ] The behaviour fits one of the six methods, real time or on a `schedule` (not a suppression or a default-rule tune).
 - [ ] Block keys checked against the resolved schema, not memory.
 - [ ] Every query names `source:` and real `@attributes` (confirmed in Logs Search or the editor); no dotted bare keys.
 - [ ] Every OR beside an AND parenthesised; `field:(x OR y)`, never `field:x OR y`; operators upper case; no `&&`, `||` or `!` in queries; straight quotes; no wildcards inside quotes.
