@@ -115,7 +115,7 @@ harfanglab:
 
 ### What `opentide validate` checks in a Sigma block
 
-Two checks read the block without a Sigma engine, so they run offline, with no tenant. The modifier check reads the block as written; the condition check runs once the block's own fields have validated, so fix any other schema error in the block first. opentide 1.1.0 and earlier do not report either; `opentide explain harfanglab_sigma_condition` finds the page only on a release that has them.
+Two checks read the block without a Sigma engine, so they run offline, with no tenant. The modifier check reads the block as written; the condition check runs once the block's own fields have validated, so fix any other schema error in the block first. opentide 1.2.0 added both; 1.1.0 and earlier do not report either, and `opentide explain harfanglab_sigma_condition` finds its page only on a release that has them.
 
 | Code | Severity | Where | Reported by | Meaning |
 |---|---|---|---|---|

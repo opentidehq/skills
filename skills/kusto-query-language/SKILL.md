@@ -361,6 +361,7 @@ When KQL is embedded in a record that carries a `rationale` field (hunt query ob
 - [ ] Calculated-column filters replaced with raw-column filters where possible.
 - [ ] Multi-table joins time-windowed via `between`.
 - [ ] Enrichment functions (`FileProfile`, etc.) handle `isempty()`/null cases.
+- [ ] `FileProfile`, `DeviceFromIP`, `SeenBy` and `AssignedIPAddresses` appear only in Defender advanced hunting queries, never in a Sentinel query (`kql_function_unavailable`).
 - [ ] `let` thresholds carry tuning comments.
 - [ ] FP scenarios documented with **actionable triage steps**, not vague phrases.
 
