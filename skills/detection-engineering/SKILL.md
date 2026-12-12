@@ -19,6 +19,8 @@ This skill governs **how** detection content moves through its lifecycle. It pai
 
 **Default rule**: one object type per change request unless explicitly running an end-to-end vertical slice (drill, pilot deployment, framework-bootstrap).
 
+To choose what to work on next, the MCP `graph` tool lists where the catalogue is blind: threats without an objective, threats without a rule, threats without a rule in production, and objectives without a rule. Follow an item with `get_chaining` for its lineage, or `coverage` for its techniques.
+
 opentide's configuration keys, one per platform it deploys to:
 
 | Key | Platform | Pair with |
@@ -162,6 +164,8 @@ FILTER OUT (account IN ["svc_monitoring", "svc_backup"])
 > For platform-specific filter syntax (`where not(...)` in KQL, `NOT` in SPL, exclusion predicates in FQL/DVQL), see the relevant language/platform skill.
 
 ### Step 4 — Test with the frequency lookback
+
+First check the converted query as a rule's, not a hunt's: a platform's rule can refuse what its search allows (CrowdStrike `correlate()` with another aggregate, Exabeam pipes, Sentinel `search *`). `opentide validate query --platform <key> --position rule --file <query file>`, or MCP `validate_query` with `position: "rule"`, applies the checks the rule block's query gets.
 
 Run the candidate query for the production lookback window. Verify:
 - Result count within the platform's alert-per-run limit (commonly ≤ 150).
@@ -319,6 +323,7 @@ When an MDR object targets multiple `configurations.*` keys (e.g., both `sentine
 - [ ] Platform-specific FP exclusions are documented separately — filter syntax differs, and environment-specific exclusions may vary.
 - [ ] Entity mapping uses each platform's native field conventions.
 - [ ] Alert severity and response actions are calibrated per platform (a "Medium" in one SIEM may not map to "Medium" in another).
+- [ ] Differences between tenants of one platform (a lower severity in staging, no actions for a noisy rule) are the platform file's `[[modifiers]]`, not copies of the rule; `opentide validate` checks each rule as each tenant receives it, and `deploy --dry-run` shows each tenant's body (`opentide-rule`).
 - [ ] NRT / real-time variants are only created where the platform supports them for the target data source.
 - [ ] After `opentide deploy`, every entry of the run's `failures` is read: the run deploys what it can and exits 1 on any failure, so one platform's success does not mean the others deployed (`opentide-rule`).
 

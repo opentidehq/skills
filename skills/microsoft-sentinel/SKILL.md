@@ -241,7 +241,7 @@ let lookback = ago(14d);
 
 ### What `opentide validate` enforces on a `sentinel` block
 
-The schedule and query-shape checks are errors of `opentide validate` (by default: `validate --queries warn` demotes the query ones to warnings), so a rule that breaks one fails before deploy, where Sentinel would refuse it; the function check is a lint warning. They need opentide releases after 1.1.0: `opentide explain <code>` prints the page for each only on a release that has it.
+The schedule and query-shape checks are errors of `opentide validate` (by default: `validate --queries warn` demotes the query ones to warnings), so a rule that breaks one fails before deploy, where Sentinel would refuse it; the function check is a lint warning. They need opentide 1.2.0 or later: `opentide explain <code>` prints the page for each only on a release that has it. `deploy` does not run them: a rule `validate` refuses for a value (a schedule out of bounds, a query Sentinel refuses) is still sent as written, so run `validate` first.
 
 **Schedule: write `scheduling.frequency` and `scheduling.lookback` between 5 minutes and 14 days, with the lookback at least the frequency.** In the block these are `scheduling.frequency` and `scheduling.lookback`, for a scheduled rule only (`scheduling.nrt: true` sends neither and is not checked; `frequency` and `lookback` are each required unless `nrt` is true, or the compile step of `validate` reports `compile_missing_field`).
 
@@ -252,7 +252,7 @@ The schedule and query-shape checks are errors of `opentide validate` (by defaul
 
 A value that is not a duration is `value_error`, not these. Fix: `frequency: 5m` or more, at most `14d`; `lookback` at least the `frequency` and at most 14 days (`frequency: 1h`, `lookback: 2h`). For a rule that must fire as events arrive, use `scheduling.nrt: true` instead of a short frequency. The check enforces the floor (lookback ≥ frequency, which otherwise leaves gaps between runs); the ingestion buffer above is this skill's advice, not something opentide checks: size the lookback to the frequency plus ~5 minutes where the 14-day cap leaves room, not to the frequency exactly.
 
-**Query: name the tables the rule reads, and keep the query within 10,000 characters.** A `sentinel` block's query is checked as an analytics rule, by the `queries` check of `opentide validate` and in the editor:
+**Query: name the tables the rule reads, and keep the query within 10,000 characters.** A `sentinel` block's query is checked as an analytics rule, by the `queries` check of `opentide validate` and in the editor (for a query file, `opentide validate query --platform sentinel --position rule --file x.kql` checks it the same way):
 
 | Code | Severity | Fires when | Fix |
 |---|---|---|---|
@@ -273,7 +273,7 @@ The `exclusions` deploy appends for a tenant are not counted, so a query just un
 | Time filtering | Uses `ingestion_time()` automatically — **do not** add `TimeGenerated` filter |
 | Table references | Multi-table allowed (previously single-table only) |
 | Query length | 1 – 10 000 chars |
-| Forbidden | `search *`, `union *` (explicit table references required; opentide checks this for every `sentinel` block, scheduled or NRT: see the codes below) |
+| Forbidden | `search *`, `union *` (explicit table references required; opentide checks this for every `sentinel` block, scheduled or NRT: see the codes above) |
 
 ### Entity mapping
 
@@ -403,6 +403,9 @@ When KQL is wired into a `configurations.sentinel` block in an opentide MDR obje
 - **Severity, response actions, playbook URIs** belong in `response.alert_severity` / `response.playbook` per MDR schema.
 - **Inline KQL** still carries the mandatory header block, comment discipline, and FP engineering described above.
 - **Techniques** come from `alert.techniques`/`alert.tactics` when set, otherwise from the objective (§7, ATT&CK v18 alignment). Never copy both.
-- **A misspelt table fails `validate`.** A table that is neither in the catalogue nor declared in `visibility.toml`, but is a near miss of one that is (`SecurityEvnt`), is the error `kql_table_misspelt`, with the table to use. If the workspace really holds that table or function, declare it as a `[[logsources]]` entry with `system = "sentinel"`; other unknown tables stay the `kql_unknown_table` warning.
+- **A misspelt table fails `validate`.** A table that is neither in the catalogue nor declared in `visibility.toml`, but is a near miss of one that is (`SecurityEvnt`) or the same name in another case (`securityevent`, `_im_networksession`), is the error `kql_table_misspelt`, with the table to use: KQL names are case-sensitive, and a lowercase name is not taken for a workspace function. An operator or function in the wrong case (`| WHERE`, `ToLower()`) is likewise `kql_unknown_operator` or `kql_unknown_function` (see `kusto-query-language`). If the workspace really holds that table or a saved function of that name, declare its exact name as a `[[logsources]]` entry with `system = "sentinel"`; other unknown tables stay the `kql_unknown_table` warning.
+- **A block whose shape `validate` refuses fails deploy.** A missing field, an unknown key or a wrong type in the `sentinel` block (the `schema` check's `schema_validation` errors) fails the rule with `compile_failed`, naming the key, in `deploy` and `deploy --dry-run`.
 - **Deploy reads before it writes.** Each rule is read from the workspace first, and `deploy --json` reports `create`, `update` or `unchanged` per rule (not `upsert`); a read ARM refuses fails that rule and writes nothing.
+- **Tenants sign in to Entra ID** (`.opentide/configurations/platforms/sentinel.toml`) with the app registration's `azure_client_secret` (the default) or, with `auth = "oidc"`, workload identity federation and no stored secret: `azure_oidc_request_url` with `azure_oidc_request_token` (GitHub Actions; the job needs `permissions: id-token: write`), `azure_federated_token`, or `azure_federated_token_file`. The app registration then needs a federated credential with audience `api://AzureADTokenExchange`; its role assignments do not change.
+- **`validate query --platform sentinel --live`** runs each rule's query for one row over the last minute in the workspace. A server error or rate limit still there after the retries leaves the query unverified (`query_unverified`, exit `2`), not rejected: run it again.
 - Coordinate with `opentide-rule` for the structural placement and `detection-engineering` for hunt-to-rule conversion discipline.

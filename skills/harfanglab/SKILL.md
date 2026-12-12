@@ -37,13 +37,13 @@ HarfangLab consumes Sigma-based detection rules. In opentide, these are authored
 | Modifiers | Pipe syntax (`Image\|endswith`) | `modifiers` array on each selection object |
 | Maturity | `status` (experimental/test/stable) | `maturity` (Experimental/Testing/Stable) + `confidence` (Weak/Moderate/Strong) |
 | Action | `level` (informational/low/medium/high/critical) | `action` (Alert / Alert & Block / Alert, Block & Quarantine) |
-| Schema version | None | `schema: harfanglab::1.0` |
+| Schema version | None | `schema: platform::harfanglab::1.0` |
 
 ### CoreTide Sigma rule structure
 
 ```yaml
 harfanglab:
-  schema: harfanglab::1.0
+  schema: platform::harfanglab::1.0
   status: PRODUCTION
   maturity: Stable
   confidence: Strong
@@ -273,7 +273,7 @@ HarfangLab supports YARA rules for file and memory scanning. In CoreTide, YARA r
 
 ```yaml
 harfanglab:
-  schema: harfanglab::1.0
+  schema: platform::harfanglab::1.0
   status: PRODUCTION
   maturity: Stable
   confidence: Strong
@@ -295,13 +295,15 @@ harfanglab:
         - x64
       score: High
     strings: |
-      $mz = "MZ" at 0
+      $mz = "MZ"
       $suspicious_api = "VirtualAlloc" ascii wide
       $shellcode_pattern = { 48 83 EC 28 48 8B 05 }
     condition: |
-      $mz and ($suspicious_api or $shellcode_pattern) and
+      $mz at 0 and ($suspicious_api or $shellcode_pattern) and
       math.entropy(0, filesize) > 7.0
 ```
+
+This is the decomposed form, which deploy assembles into one YARA rule. The alternative is `yara.signature`, a whole YARA text (imports, one or more rules) sent verbatim; a block uses one form, never both (`harfanglab_yara_form`).
 
 ### YARA imports (available modules)
 
@@ -339,6 +341,7 @@ opentide checks the signature offline as YARA-X 1.x compiles it, under the engin
 - **Avoid pure-string YARA** against high-volume telemetry — performance cost is real.
 - **Use modules** (`pe`, `math`) for structural checks rather than brute-force string matching.
 - **`imports`** must list every module referenced in `condition`.
+- **The YARA rule's name comes from the detection rule's `name`.** Deploy lowercases it and turns every character but an ASCII letter, digit or `_` into `_` (`rule_` before a leading digit). A name with a non-ASCII character (`é`), one over 128 characters, or one that derives a YARA keyword fails `opentide validate` (`harfanglab_yara_rule_name`): write the name in ASCII. Two enabled rules whose names differ only in case or punctuation (`a b`, `a-b`) derive one YARA name, which YARA refuses twice: `validate`, `deploy --dry-run` and `deploy` fail both with `compile_failed` until one is renamed. A whole-text `signature` carries its own rule names and is not counted.
 - **`score`** auto-derives from `alert_severity` but can be overridden (Informational=10, Low=30, Medium=50, High=70, Critical=90).
 
 ---
@@ -425,6 +428,7 @@ When HarfangLab content lives in `configurations.harfanglab`:
 - **The tenant has no `type`.** Do not write `type` under a HarfangLab tenant's `[tenants.setup]`. `opentide validate` refuses a leftover one at its key, and `deploy`, `query` and the SDKs fail the tenant for it.
 - **One tenant per manager.** Two tenants on one manager would each deploy every rule, so each YARA file would be posted twice.
 - **Changing kind leaves the old rule behind.** A rule whose block moves from `sigma` to `yara` leaves its Sigma rule on the tenant: delete it there.
+- **Deploy reads the block as `validate` does.** A block `validate` refuses (an unknown key, a Sigma selection without `name`, a missing `condition` or `yara.meta.context`, an `arch` written as one string) fails the rule in `deploy` and `deploy --dry-run` with `compile_failed`, naming the key. Run `opentide validate` first.
 - **SDK deploys name the kind.** `Connection.deploy` takes `{"kind": "Sigma" | "YARA", "rule": <compiled rule>}`, and `{"kind": ...}` alone for a delete.
 - **No live validation.** YARA is checked offline (§4); Sigma is not checked on the tenant (`--live` reports `supported: false`). A Sigma block's `condition` and `modifiers` are checked offline (§2): `opentide validate` fails an undefined selection (`harfanglab_sigma_condition`) before deploy.
 
@@ -435,7 +439,7 @@ When HarfangLab content lives in `configurations.harfanglab`:
 ## 10. Quality checklist
 
 - [ ] Surface identified (Sigma / RHQL / YARA / Whitelist).
-- [ ] CoreTide schema version set (`schema: harfanglab::1.0`).
+- [ ] CoreTide schema version set (`schema: platform::harfanglab::1.0`).
 - [ ] `maturity` / `confidence` / `action` lifecycle fields set deliberately.
 - [ ] Sigma `logsource.product` + `logsource.category` valid for the target platform.
 - [ ] Sigma `selections` use the CoreTide array format (`name`, `field`, `modifiers`, `value`).

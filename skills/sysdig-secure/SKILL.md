@@ -1,6 +1,6 @@
 ---
 name: sysdig-secure
-description: "Sysdig Secure and Falco detection engineering for opentide `configurations.sysdig` blocks (platform::sysdig::1.1). Covers the Falco rule language (conditions, operators, macros, lists, exceptions, tunings through append_to_rule), the eleven Sysdig event sources and the policy type each joins, evt.type-first performance discipline, priority and output templates, and container and Kubernetes context. Explains what opentide deploys through the Sysdig Secure runtime API: block macros and lists expanded into the condition, policies by id from the tenant's flat policy list matched by type, tenant-wide Falco macros and lists from sysdig-falco.toml deployed around the rules, membership reconciled against deployment state, renames as replacements, the tenant snapshot. Checking is offline only: no live validation, no opentide query. Includes anti-patterns, entity alignment and a checklist. Use when authoring, tuning, converting or reviewing Falco rules for Sysdig Secure."
+description: "Sysdig Secure and Falco detection engineering for opentide `configurations.sysdig` blocks (platform::sysdig::1.1). Covers the Falco rule language (conditions, operators, macros, lists, exceptions, tunings through append_to_rule), the eleven Sysdig event sources and the policy type each joins, evt.type-first performance discipline, priority and output templates, and container and Kubernetes context. Explains what opentide deploys through the Sysdig Secure runtime API: block macros and lists expanded into the condition, policies by id from the tenant's flat policy list matched by type, tenant-wide Falco macros and lists from sysdig.toml's [[macros]] and [[lists]] deployed around the rules, membership reconciled against deployment state, renames as replacements, the tenant snapshot. Checking is offline only: no live validation, no opentide query. Includes anti-patterns, entity alignment and a checklist. Use when authoring, tuning, converting or reviewing Falco rules for Sysdig Secure."
 ---
 
 # Sysdig Secure (Falco) — content authoring
@@ -75,7 +75,12 @@ deploys to (§4, §6). Editors complete a block's policy ids by name from it. Re
 tenant changes: `opentide sync sysdig --check` exits 1 with `sysdig_snapshot_drift` when the
 snapshot is stale, and a tenant that cannot be read fails with `sysdig_sync_failed` and keeps
 its old snapshot. The snapshot holds the tenant's macro
-conditions, Sysdig's published ones included: keep it in a private repository.
+conditions, Sysdig's published ones included: keep it in a private repository. Agents read
+it through MCP as `opentide://catalogs/sysdig/{tenant}`.
+
+`opentide doctor --live` checks each tenant's setup against the tenant itself (its
+`tenant_setup` check): every listed policy exists, is not Sysdig-managed (a disabled one
+warns), and each Sysdig rule that names no `policies` finds a listed policy of its type.
 
 ---
 
@@ -84,8 +89,8 @@ conditions, Sysdig's published ones included: keep it in a private repository.
 | Surface | What it is | Who owns it |
 |---|---|---|
 | **Falco rule** | `condition` + `output` + `priority` + `source` + `tags` (+ `exceptions`) | The opentide block |
-| **Macro** | A named condition fragment, referenced as a bare identifier | Block-private (`macros`), the tenant's `sysdig-falco.toml` entries, or the tenant / Falco defaults |
-| **List** | A named set of values, referenced inside `in (…)` | Block-private (`lists`), the tenant's `sysdig-falco.toml` entries, or the tenant / Falco defaults |
+| **Macro** | A named condition fragment, referenced as a bare identifier | Block-private (`macros`), the tenant's `[[macros]]`/`[[lists]]` entries in `sysdig.toml`, or the tenant / Falco defaults |
+| **List** | A named set of values, referenced inside `in (…)` | Block-private (`lists`), the tenant's `[[macros]]`/`[[lists]]` entries in `sysdig.toml`, or the tenant / Falco defaults |
 | **Exception** | Structured `fields` / `comps` / `values` that Falco turns into `and not (…)` | The block |
 | **Tuning** | Appends a condition and/or exceptions to an existing rule (`append_to_rule`) | The block; the tuned rule is Sysdig's or Falco's |
 | **Policy** | Groups rules **of one type**; holds scope, actions and notifications. A rule runs only through a policy | Sysdig Secure. opentide only joins and leaves rule names, by policy id, never a Sysdig-managed policy |
@@ -109,7 +114,13 @@ and notification channels are set in Sysdig Secure, not by opentide.
 
 Deploy builds an `/api/secure/rules` body (`ruleType: FALCO`); `opentide deploy --dry-run`
 shows it under `payloads.sysdig[].api_request`. Read the dry-run before the first real
-deploy of any new block.
+deploy of any new block. The plan lists a tenant's `sysdig.toml` macro and list entries before its
+rules, gives each rule's `policies` (`join`, `leave`, `unrecorded`, and `unresolved` for the
+tenant's policies a deploy picks by type), marks a rule that needs no write `unchanged`, and
+shows a replacement as `~ replace (rename)` (or `becomes a tuning` / `no longer a tuning`),
+with `replaces` and `replaces_name` in `--json`. A block whose shape `validate` refuses (a
+missing field, an unknown key, a wrong type) fails the rule at deploy and in the dry run with
+`compile_failed`, naming the key: run `opentide validate` first.
 
 | Falco / Sysdig field | Comes from |
 |---|---|
@@ -147,16 +158,22 @@ is unfinished it also holds `replaces` and `replaces_name`, the old rule's id an
   held rule), then delete it, then forget the id. A tuning leaves no policy: the policies that
   hold its name hold the tuned rule. The binding's `tuning` says so, so pruning an orphan
   needs no read.
-- **Rule gone on Sysdig (404)** — recreated with a warning (`sysdig_rule_recreated`), or,
-  under disablement, the stale id is forgotten.
+- **Rule gone on Sysdig (404)** — recreated with a warning (`sysdig_rule_recreated`; the row
+  reads `create`, `reason: recreated: missing on tenant`), or, under disablement, the stale id
+  is forgotten.
 
-Per tenant, the entries of `sysdig-falco.toml` (§6) deploy **around** this lifecycle:
+Per tenant, the `[[macros]]` and `[[lists]]` entries of `sysdig.toml` (§6) deploy **around** this lifecycle:
 created or updated entries go before any rule write, the rules follow, and removed appends go
 after every rule delete. An entry that fails holds back, for the run, every rule that names it
 on that tenant (`sysdig_falco_failed`).
 
-A failed rule is recorded and the run carries on; a refused token (401/403) or an
-unreachable tenant fails every rule on that tenant. Tunings join no policy — the tuned
+A failed rule is recorded and the run carries on; a refused token (401/403,
+`sysdig_tenant_unauthorized`) or an unreachable tenant (`sysdig_tenant_unreachable`) fails
+every rule on that tenant. Sysdig's own server-side refusal of a rule (`400`) is
+`sysdig_rule_invalid`, with Sysdig's message. A create that got no answer or a `5xx` is never
+sent again (`sysdig_create_unconfirmed`): check the console before the next run. A `429` is
+retried at most three times (`sysdig_rate_limited`), and a policy join or leave that does not
+hold after one retry is `sysdig_policy_write_conflict`. Tunings join no policy — the tuned
 rule's membership already applies.
 
 ---
@@ -167,22 +184,24 @@ rule's membership already applies.
 |---|---|
 | `opentide validate` (schema + `queries`) | ✅ block constraints and the Falco condition |
 | `opentide lint` | ✅ Falco warnings (performance, deprecated fields, unknown macros) |
-| `opentide validate query --platform sysdig [--file x.falco]` | ✅ offline, analysis engine |
+| `opentide validate query --platform sysdig [--file x.falco]` | ✅ offline, analysis engine; a `.falco` file is plain Falco unless `--position rule`, which checks it as a block's condition |
 | `opentide validate query --platform sysdig --live` | ❌ `supported: false` — Sysdig has no rule preview |
 | `opentide query --platform sysdig` | ❌ exits `2`: there is no query runner |
 | Editor (`opentide lsp start`) | ✅ diagnostics, hover and completion on `condition`, exceptions, macros, lists, `output` |
 
 Never claim a rule was validated live, and never fabricate a result for `--live` or
 `opentide query`. The engine ports libsinsp's parser and compiler and Falco's rule
-loader, and checks against a catalogue of libsinsp and published-plugin fields and the
-Falco default rules. Two consequences:
+loader, and checks a block's fields against what Sysdig's field reference serves for its
+`source`. Consequences:
 
-- A **field that only the Sysdig agent adds** is reported as unknown (an error), as Falco
-  OSS would. Do not paper over it; confirm the field in Sysdig's documentation and say so
-  in the review.
+- A block's `syscall` condition is checked **as a Sysdig agent runs it**: the agent's own
+  fields (`proc.hash.sha256`, `fd.hash.*`, `dns.*`, `connect.domains`, `fim.*`, `syslog.*`,
+  `json.value`) are known, an event type libsinsp lacks (`evt.type = dns`) is only a
+  warning, and a bare name in a value list (`fd.sip in (c2_ips)`) is read as a tenant list.
+  A raw `.falco` file is still plain Falco OSS, where those agent fields are unknown.
 - An **unknown macro, list or tuned rule** (`falco_unknown_macro`, `falco_unknown_list`,
   `falco_unknown_rule`) is resolved **per tenant the rule deploys to** (the block's `tenants`,
-  else every Sysdig tenant): the block, then that tenant's `sysdig-falco.toml` entries (§6),
+  else every Sysdig tenant): the block, then that tenant's `sysdig.toml` macro and list entries (§6),
   then its snapshot, and the bundled Falco defaults **only for a tenant without a snapshot**.
   A miss is a warning without a snapshot (the tenant may define it, as Sysdig does for its
   managed macros) and an **error** naming each tenant lacking it with one. A name the file
@@ -221,8 +240,9 @@ Frequent codes, with the fix (full list and examples: opentide's diagnostics ref
 | `sysdig_policy_missing` | A listed or named policy id is not on the tenant (reported once per tenant for the tenant's list); fix the id or the tenant |
 | `sysdig_policy_type_mismatch` | Pick a policy of the source's type (`falco` for `syscall`) |
 | `sysdig_policy_managed` | Sysdig-managed policies take no custom rules: use a policy made in the console |
-| `sysdig_falco_not_deployed` | The name is defined in `sysdig-falco.toml` for other tenants only: add this tenant to the entry's `tenants`, or define it here |
-| `sysdig_falco_config` | `sysdig-falco.toml` holds only `[[lists]]` and `[[macros]]` tables with the documented keys; `tenants` is required and non-empty |
+| `sysdig_falco_not_deployed` | The name is defined in `sysdig.toml`'s `[[macros]]`/`[[lists]]` for other tenants only: add this tenant to the entry's `tenants`, or define it here |
+| `sysdig_falco_config` | `sysdig.toml`'s `[[lists]]` and `[[macros]]` entries take only the documented keys; `tenants` is required and non-empty |
+| `sysdig_falco_file_moved` | A `platforms/sysdig-falco.toml` (opentide 1.3.0) exists: move its `[[macros]]` and `[[lists]]` into `platforms/sysdig.toml` and delete it |
 | `sysdig_falco_tenant` | An entry's tenant is not a tenant of `platforms/sysdig.toml` |
 | `sysdig_falco_duplicate` | One (kind, name, append) per tenant; one append per name and tenant (merge teams' exclusions into it); a macro and a list never share a name on a tenant |
 | `sysdig_falco_base_missing` | An append has no base in the file, the snapshot, or the run: define the base first |
@@ -269,6 +289,7 @@ hover/completion or Falco's *Supported Fields* reference.
 |---|---|---|
 | `evt.*` | all (`evt.hostname`, `evt.time`) / `syscall` (`evt.type`, `evt.arg.*`, `evt.res`) | The event itself |
 | `proc.*`, `thread.*` | `syscall` | Process, parent (`proc.pname`), ancestors (`proc.aname[N]`), `proc.exepath`, `proc.cmdline`, `proc.args`, `proc.tty`, `proc.is_exe_upper_layer` |
+| `proc.hash.sha256`, `fd.hash.*`, `dns.*`, `connect.domains`, `fim.*`, `syslog.*` | `syscall` (Sysdig agent only) | Executable and file hashes, DNS, file integrity, syslog: valid in a block, unknown to Falco OSS |
 | `user.*`, `group.*` | `syscall` | `user.name`, `user.uid`, `user.loginuid` (the audit uid, stable across `sudo`) |
 | `fd.*`, `fs.path.*`, `fdlist.*` | `syscall` | Files (`fd.name`, `fd.directory`, `fd.filename`) and sockets (`fd.sip`, `fd.sport`, `fd.rip`, `fd.l4proto`) |
 | `container.*`, `k8s.*` | `syscall` (container plugin) | `container.id`, `container.image.repository`, `.tag`, `.digest`, `container.privileged`, `k8s.ns.name`, `k8s.pod.name`, `k8s.pod.label[key]` |
@@ -307,21 +328,26 @@ the rule and writes them into what it sends:
 - **Macros** become `(<expanded condition>)` wherever their bare name stands as a check.
   A macro sees only the block macros defined before it.
 - **Names the block does not define are sent as written** and resolve on the tenant
-  (the organisation's `sysdig-falco.toml` entries, Sysdig-managed macros, Falco defaults such
+  (the organisation's `sysdig.toml` macro and list entries, Sysdig-managed macros, Falco defaults such
   as `spawned_process`, `shell_procs`, `container_entrypoint`, `shell_binaries`).
 
 Use a block macro for a fragment reused inside the same rule. Reference default and Sysdig
 macros instead of re-implementing them, but remember a tenant can redefine them.
 
-### `sysdig-falco.toml` — the organisation's definitions, per tenant
+### `[[macros]]` and `[[lists]]` in `sysdig.toml` — the organisation's definitions, per tenant
 
 A name several rules share, or an exclusion hook (`user_known_<behaviour>`,
-`user_expected_<behaviour>`), is **tenant configuration**, not rule content:
-`.opentide/configurations/platforms/sysdig-falco.toml`, beside `platforms/sysdig.toml`
-(contract `sysdig.falco::1.0`; the file carries no `schema` key and is optional). There is no
-object family for it: do not write a Falco YAML object.
+`user_expected_<behaviour>`), is **tenant configuration**, not rule content: top-level
+`[[macros]]` and `[[lists]]` tables of `.opentide/configurations/platforms/sysdig.toml`, beside
+its `[[tenants]]` (contract `sysdig.falco::1.0`; no `schema` key; both optional). There is no
+object family for it: do not write a Falco YAML object, and do not create a separate
+`platforms/sysdig-falco.toml`: opentide 1.3.1 refuses it (`sysdig_falco_file_moved`, deploy sends
+nothing for Sysdig) and never reads it. That file existed only in opentide 1.3.0; move its
+entries, unchanged, into `sysdig.toml` and delete it. `opentide setup --sysdig` keeps the
+entries when it rewrites `sysdig.toml`.
 
 ```toml
+# platforms/sysdig.toml, after the [[tenants]] tables
 [[lists]]
 name = "ci_runners"
 tenants = ["sysdig-eu3"]
@@ -496,7 +522,7 @@ The condition and output above pass the engine clean. Verify your own with
 | `regex` for a literal | `=`, `startswith`, `endswith`, `contains` |
 | `in my_list` without parentheses | `in (my_list)` |
 | Generic block list name (`users`) | Distinctive names: list expansion is textual |
-| A shared exclusion copied into every rule's block lists | One `[[lists]]` / `[[macros]]` entry in `sysdig-falco.toml` for the tenant |
+| A shared exclusion copied into every rule's block lists | One `[[lists]]` / `[[macros]]` entry in `sysdig.toml` for the tenant |
 | Two appends to one hook on a tenant | One append per name and tenant: merge the exclusions |
 | Expecting deploy to adopt a console macro or list of the same name | `sysdig_falco_name_taken`; record its id in `.opentide/states/sysdig-falco/<tenant>.json` by hand |
 | Removing a base from the file and expecting it gone | Only `deploy --retire-definitions` on a full `RELEASE` run deletes a base |
@@ -525,7 +551,7 @@ The condition and output above pass the engine clean. Verify your own with
 | User | `user.name`, `user.uid`, `user.loginuid`; audit `ka.user.name` | `AccountName` | `UserName` | `user.name` |
 | Process | `proc.pid` + `proc.pid.ts` (+ `container.id`) | `ProcessUniqueId` | `ContextProcessId_decimal` | `process.entity_id` |
 | Executable | `proc.exepath` | `FolderPath` + `FileName` | `ImageFileName` | `process.executable` |
-| Hash | none in a Falco condition; use `container.image.digest` for images | `SHA256` | `SHA256HashData` | `process.hash.sha256` |
+| Hash | `proc.hash.sha256` (Sysdig agent field); `container.image.digest` for images | `SHA256` | `SHA256HashData` | `process.hash.sha256` |
 
 Correlate at the SIEM/SOAR layer; inside a container the PID is per namespace
 (`proc.vpid`), so pair PIDs with `container.id`.
@@ -539,7 +565,7 @@ Correlate at the SIEM/SOAR layer; inside a container the PID is per namespace
 - [ ] `source` set when not `syscall`, one of Sysdig's sources (`awscloudtrail`, not `aws_cloudtrail`); every field belongs to that source.
 - [ ] Condition starts with a positive `evt.type` scope (or a macro that has one); `or` parenthesised.
 - [ ] No `regex` where a plain operator works; lists used as `in (…)`.
-- [ ] Block macros/lists have distinctive names and are defined before use; shared names live in `sysdig-falco.toml` with `tenants` set; tenant macros relied on are confirmed per tenant.
+- [ ] Block macros/lists have distinctive names and are defined before use; shared names live in `sysdig.toml`'s `[[macros]]`/`[[lists]]` with `tenants` set; tenant macros relied on are confirmed per tenant.
 - [ ] Exceptions are named per reason, scoped by actor and context; justification in the description.
 - [ ] `output` written for analysts (and always for plugin sources); `priority` derived unless deliberately set.
 - [ ] Target policies given by id (block `policies`, or listed in the tenant's `[[tenants.setup.policies]]` and matching the source's type on the tenant), of the source's type, not Sysdig-managed; the rule name is free on the tenant.
