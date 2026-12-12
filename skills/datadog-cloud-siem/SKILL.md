@@ -33,9 +33,9 @@ file suffix `.datadog`).
 > scheduled and signal-correlating forms (section 3, "Rule forms of 1.2"). The schema id stays
 > `platform::datadog::1.0`. opentide 1.1.0 and earlier do not know the platform; opentide 1.2.0
 > implements 1.0, which refuses upper-case tags, `THEN` and parentheses in conditions and sends
-> `new_value` rules a window Datadog refuses. The 1.1 and 1.2 behaviour below ships in the release
-> after 1.2.0: check the installed version with `opentide --json info`. Facts still marked **(unverified)** are ones no tenant probe settled: do not
-> present them as Datadog behaviour.
+> `new_value` rules a window Datadog refuses. opentide 1.3.0 implements 1.1 and 1.2, as described
+> below: check the installed version with `opentide --version`. Facts still marked **(unverified)**
+> are ones no tenant probe settled: do not present them as Datadog behaviour.
 
 ---
 
@@ -43,21 +43,23 @@ file suffix `.datadog`).
 
 | Surface | What it is | Managed by opentide? |
 |---|---|---|
-| **Real-time log detection rule** | Queries over incoming logs (or audit, events, signals), a detection method, cases | **Yes**: a `datadog` block. Methods `threshold`, `new_value`, `anomaly`, `impossible_travel` |
-| **Sequence rule** (steps and transitions) | Cross-rule correlation over signals | No: waits for its own RFC. `method: sequence` is `datadog_method_unsupported` |
-| **Signal correlation rule** | The older cross-rule correlation | No. Datadog no longer accepts new ones (a 403, per the Terraform provider's tests) |
+| **Real-time log detection rule** | Queries over incoming logs (or audit, events, signals), a detection method, cases | **Yes**: a `datadog` block. Methods `threshold`, `new_value`, `anomaly`, `impossible_travel`, `third_party`, `sequence` |
+| **Sequence rule** (steps) | Ordered steps over the rule's queries, each with its own window | **Yes**: `method: sequence` (section 3, "Rule forms of 1.2") |
+| **Third-party rule** | Another product's findings turned into signals | **Yes**: `method: third_party` (section 3) |
+| **Scheduled rule**, calculated fields | Any method run on a recurrence; `#name` fields computed per run | **Yes**: `schedule`, `calculated_fields` (section 3) |
+| **Signal correlation rule** | The older cross-rule correlation | No. Datadog no longer accepts new ones (a 403, per the Terraform provider's tests); a query `from: signals` with `rules` does that work |
 | **Default rules** | Rules Datadog ships and maintains (`isDefault: true`) | No. opentide never changes or deletes one (`datadog_rule_default`); tuning one is a later version |
 | **Suppression rules, security filters** | Tenant-side exclusions | No: console or Terraform |
 | **Rule tests, backtests** | `POST /rules/test`, historical jobs | No |
-| **Scheduled rules**, content anomaly, third-party, calculated fields, reference tables | Other rule forms | No: each needs its own RFC |
+| **Content anomaly**, reference tables | Other rule forms | No: each needs its own RFC |
 | **Workload Protection** (SECL Agent rules), DDSQL queries | Other languages | No: out of scope |
 | **Notification rules** | Org-wide routing of signals by severity, tags or rule | No, but they matter: they route signals whatever a rule's own `notify` says (section 7) |
 | **Logs Search** | Interactive log search | Read-only: `opentide query --platform datadog`, hunts in `response.procedure.searches`, and the live check of `.datadog` files |
 
 Decide first whether the intent is a **rule** (a block; its queries are checked under the `rule`
 profile) or a **search** (a hunt or a `.datadog` file; the `search` profile). Cross-rule
-correlation is not expressible beyond a query `from: signals` (section 4); which signal attribute
-names the rule that raised a signal is **(unverified)**.
+correlation is a query `from: signals` whose `rules` names the other opentide rules (section 3,
+"Rule references"); deploy filters it on `@workflow.rule.id`.
 
 ---
 
@@ -313,6 +315,9 @@ severe case first.
   and `## Triage and response` (from `response.procedure`), with any `{{` in the rule's text
   escaped. A hand-written `message` takes Datadog template variables (`{{@usr.email}}`,
   `{{events_matched_per_query.<query>}}`); check each against Datadog's notification-variables page.
+  `opentide validate` and `lint` warn of a conditional or helper tag Datadog does not document, such as
+  `{{#is_mtach …}}`, which Datadog may render as written (`datadog_message_template`); a variable is
+  never reported, whatever its name.
 - **Tags keep their case.** Datadog stores a rule tag as written (`Team:Identity`,
   `technique:T1098-account-manipulation`); only signals show it in lower case. A block tag is at most
   200 characters, starts with an ASCII letter or a digit, holds only ASCII letters, digits and
@@ -653,7 +658,7 @@ Taking over existing rules:
 
 | Check | Command | Catches |
 |---|---|---|
-| Block constraints | `opentide validate` | `datadog_method_unsupported`, `datadog_duration`, `datadog_window_order`, `datadog_query_name`, `datadog_measure`, `datadog_detection_option`, `datadog_signal_group_by`, `datadog_condition`, `datadog_severity`, `datadog_case_name`, `datadog_tag` (each at its field path), and the warning `datadog_condition_mixed` |
+| Block constraints | `opentide validate` | `datadog_method_unsupported`, `datadog_duration`, `datadog_window_order`, `datadog_query_name`, `datadog_measure`, `datadog_detection_option`, `datadog_signal_group_by`, `datadog_condition`, `datadog_severity`, `datadog_case_name`, `datadog_tag`, `datadog_third_party`, `datadog_sequence`, `datadog_schedule`, `datadog_calculated_field`, `datadog_rule_reference` (each at its field path), and the warnings `datadog_condition_mixed` and `datadog_message_template` |
 | Offline engine | `opentide validate`, `validate query --platform datadog` for errors; `lint --check queries` and the editor for warnings and hints | Parse errors, `!` in a term, comparisons without a colon, unescaped colons, `*:term` in a rule, regex operators, `CIDR()` arguments, ranges (an open bound in a search); the accepted-but-never-matched forms and silent traps of section 5 |
 | Live, a block | `opentide validate query --platform datadog --live` | Each rule compiled per tenant (aliases resolved) and sent whole to `POST /security_monitoring/rules/validation`, which creates nothing. `2xx` passes; `400` is `datadog_rule_invalid` with Datadog's reasons, at the block fields they name; a missing alias fails with `datadog_notification_alias`; any other answer is an error, never a pass |
 | Live, a search | `opentide validate query --platform datadog --live --file hunt.datadog` | Each `.datadog` file, on its own, sent to `POST /api/v2/logs/events/search` over the last minute with `page.limit: 1`, on every Datadog tenant. A `200` passes whatever it found; a `400` is `query_rejected` with Datadog's own message (such as `incomplete range query`) at the file's line 1; a `401` or `403` is `authentication_failed` for that tenant, and the next is checked. A `.datadog` file with a rule file, `--uuid` or `--changed` is a usage error |
@@ -714,7 +719,7 @@ each with a search before relying on it.
 | `dcount(x)`; `stats dc(x)`; Exabeam `unique_count` | `count_distinct: "@x"` |
 | `sum`, `max` | `sum`, `max` on a numeric attribute; no average |
 | Two filters joined on an entity in one window (KQL `join`, SPL `stats … by user` over two conditions) | Two queries with the same `group_by`, condition `a > 0 && b > 0` (co-occurrence), or `a > 0 THEN b > 0` when `a` must come first |
-| Exabeam ordered sequences, `correlation.within` | Two steps: `THEN` within `detection.window`. Longer sequences wait for sequence rules |
+| Exabeam ordered sequences, `correlation.within` | Two conditions in one window: `THEN` within `detection.window`. More, or steps with windows of their own: `method: sequence` (two to ten steps, each `within` of the one before) |
 | Exabeam `suppression`, Sentinel alert grouping | `signal.group_by`, `keep_alive`, `max_duration` merge matches into one signal; Datadog suppression rules are outside opentide |
 | Lookback longer than a day | Not a threshold window (`1d` maximum). For "new for this entity", use `new_value` with `forget_after` |
 | Exabeam context tables, Splunk lookups | Reference tables are outside the block; name the exclusion in the query or the description |
