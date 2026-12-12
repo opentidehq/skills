@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-12-11T17:12:31Z",
+  "generated_at": "2026-12-12T00:52:32Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -162,7 +162,7 @@
     {
       "slug": "sysdig-secure",
       "name": "sysdig-secure",
-      "description": "Sysdig Secure and Falco detection engineering for opentide `configurations.sysdig` blocks (platform::sysdig::1.1). Covers the Falco rule language (conditions, operators, macros, lists, exceptions, tunings through append_to_rule), the eleven Sysdig event sources and the policy type each joins, field classes, evt.type-first performance discipline, priority and output templates, container and Kubernetes context, and Sysdig Secure runtime policies. Explains what opentide derives and deploys through the Sysdig Secure runtime API (block macros and lists expanded into the condition, policies by id keyed by type, membership reconciled against deployment state, renames as replacements, the tenant snapshot), and that checking is offline only, through the analysis engine: no live validation and no opentide query. Includes anti-patterns, cross-platform entity alignment and an authoring checklist. Use when authoring, tuning, converting or reviewing Falco rules for Sysdig Secure in opentide detection rules."
+      "description": "Sysdig Secure and Falco detection engineering for opentide `configurations.sysdig` blocks (platform::sysdig::1.1). Covers the Falco rule language (conditions, operators, macros, lists, exceptions, tunings through append_to_rule), the eleven Sysdig event sources and the policy type each joins, evt.type-first performance discipline, priority and output templates, and container and Kubernetes context. Explains what opentide deploys through the Sysdig Secure runtime API: block macros and lists expanded into the condition, policies by id from the tenant's flat policy list matched by type, tenant-wide Falco macros and lists from sysdig-falco.toml deployed around the rules, membership reconciled against deployment state, renames as replacements, the tenant snapshot. Checking is offline only: no live validation, no opentide query. Includes anti-patterns, entity alignment and a checklist. Use when authoring, tuning, converting or reviewing Falco rules for Sysdig Secure."
     },
     {
       "slug": "threat-hunting",
