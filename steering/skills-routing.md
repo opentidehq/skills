@@ -16,6 +16,7 @@ All paths are relative to this repository root. Each skill is a `skills/<name>/S
 | Skill | When to load |
 |-------|--------------|
 | `detection-engineering` | Lifecycle, hunt-to-rule, PR scope, platform matrix |
+| `backtest` | Alert budgets, `opentide backtest`, `backtest.toml`, a rule that raises too many alerts |
 | `threat-hunting` | Hypotheses, ABLE, hunt → content conversion |
 | `mitre-attack` | ATT&CK mapping, v19 baseline, coverage analysis |
 

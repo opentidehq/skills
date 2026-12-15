@@ -405,3 +405,11 @@ rules, so a SOAR or the analyst can pivot between platforms on one name.
 - **`mitre-attack`** for technique precision; deploy carries the ids to Graylog.
 - Vendor syntax not covered here: Graylog's search syntax reference and GIM
   schema at go2docs.graylog.org — verify there rather than inventing syntax.
+
+---
+
+## Backtest
+
+`opentide backtest` counts the alerts a `configurations.graylog` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed** through `POST /api/search/messages` and `/api/search/aggregate`. A budget counts the events of a definition with `alert: true`; events of `alert: false` definitions are reported beside the count. A rule with `stream_categories` is `unsupported` (the search API takes no categories). A rule that names `streams` is read from them, and from the tenant's default source when it names none; a tenant with no default leaves the data-presence count unanswered.
+
+Fidelity is `replayed` here; the platform's calibration on a real tenant is not yet done, so quote the count as a measurement with its fidelity and notes, never as exact. Check the installed engine with `opentide --json info --platform graylog` (`backtest.state`, `backtest.fidelity`).

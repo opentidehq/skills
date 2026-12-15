@@ -16,7 +16,8 @@ Usage: ./scripts/check-opentide-coverage.sh [--engine] [--strict]
              first skill names its configuration key (configurations.<key>).
   --engine   Also run `opentide --json info` (OPENTIDE_BIN, default `opentide`) and
              fail when a platform is missing from coverage.json, no longer exists,
-             or its can_deploy / can_validate / can_query flags have changed.
+             or its can_deploy / can_validate / can_query flags or its backtest
+             fidelity have changed.
   --strict   With --engine, also fail when the installed opentide is newer than
              coverage.json's reviewed_against (otherwise a warning).
 EOF
@@ -64,6 +65,7 @@ engine_path = sys.argv[2]
 strict = sys.argv[3] == "true"
 in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
 CAPABILITIES = ("can_deploy", "can_validate", "can_query")
+FIDELITIES = ("native", "replayed", "estimated")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
 errors: list[str] = []
@@ -100,6 +102,21 @@ for key, entry in platforms.items():
     for flag in CAPABILITIES:
         if not isinstance(entry.get(flag), bool):
             errors.append(f"coverage.json {key}: {flag} must be true or false")
+    backtest = entry.get("backtest")
+    if not isinstance(backtest, dict):
+        errors.append(f"coverage.json {key}: backtest must be an object with state and fidelity")
+    else:
+        state, fidelity = backtest.get("state"), backtest.get("fidelity")
+        if state not in ("available", "unsupported"):
+            errors.append(f"coverage.json {key}: backtest.state must be available or unsupported")
+        elif state == "unsupported" and fidelity is not None:
+            errors.append(f"coverage.json {key}: an unsupported backtest has fidelity null")
+        elif state == "available" and fidelity not in FIDELITIES:
+            errors.append(
+                f"coverage.json {key}: backtest.fidelity must be one of {', '.join(FIDELITIES)}"
+            )
+        if set(backtest) - {"state", "fidelity", "native_with"}:
+            errors.append(f"coverage.json {key}: backtest has keys other than state, fidelity, native_with")
     primary = skills[0]
     if primary in skill_names:
         text = (root / "skills" / primary / "SKILL.md").read_text(encoding="utf-8")
@@ -162,6 +179,24 @@ if engine_path:
                     f"{key}: opentide {engine_version} reports {flag}={str(live[flag]).lower()}, "
                     f"coverage.json says {str(entry.get(flag)).lower()}: update "
                     f"{', '.join(entry.get('skills', []))} and coverage.json"
+                )
+    for key in sorted(set(platforms) & set(engine_platforms)):
+        entry, live = platforms[key], engine_platforms[key]
+        # `backtest` mirrors the engine's {state, fidelity}. An engine that has not
+        # shipped a backtester reports `pending` where coverage.json says `available`,
+        # so only the fidelity and the `unsupported` state are compared.
+        live_backtest = live.get("backtest") if isinstance(live, dict) else None
+        recorded = entry.get("backtest") if isinstance(entry, dict) else None
+        if isinstance(live_backtest, dict) and isinstance(recorded, dict):
+            if live_backtest.get("fidelity") != recorded.get("fidelity") or (
+                (live_backtest.get("state") == "unsupported")
+                != (recorded.get("state") == "unsupported")
+            ):
+                errors.append(
+                    f"{key}: opentide {engine_version} reports backtest "
+                    f"{live_backtest.get('state')}/{live_backtest.get('fidelity')}, coverage.json says "
+                    f"{recorded.get('state')}/{recorded.get('fidelity')}: update "
+                    f"{', '.join(entry.get('skills', []))}, skills/backtest and coverage.json"
                 )
     if isinstance(reviewed, str) and VERSION_RE.match(reviewed) and engine_version:
         if compare_versions(engine_version, reviewed) > 0:

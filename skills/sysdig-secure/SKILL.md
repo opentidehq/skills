@@ -573,3 +573,9 @@ Correlate at the SIEM/SOAR layer; inside a container the PID is per namespace
 - [ ] Snapshot committed and current (`opentide sync sysdig --check`): with it, unknown tenant macros, lists and tuned rules are errors.
 - [ ] `opentide validate` and `opentide lint` clean; `opentide deploy --dry-run` body read.
 - [ ] Nobody claims live validation or a query run for Sysdig.
+
+---
+
+## Backtest
+
+`opentide backtest` has **no backtest** for `configurations.sysdig`: its rules are `unsupported` (level `info`), never a count and never "within budget". Falco runs on system calls that are not stored. Do not estimate or promise an alert rate for these rules; say the rule was not measured. Read the `backtest` skill for how an `unsupported` result differs from `unreachable`. Check the installed engine with `opentide --json info --platform sysdig` (`backtest.state`).

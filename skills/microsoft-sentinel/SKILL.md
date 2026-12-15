@@ -409,3 +409,11 @@ When KQL is wired into a `configurations.sentinel` block in an opentide MDR obje
 - **Tenants sign in to Entra ID** (`.opentide/configurations/platforms/sentinel.toml`) with the app registration's `azure_client_secret` (the default) or, with `auth = "oidc"`, workload identity federation and no stored secret: `azure_oidc_request_url` with `azure_oidc_request_token` (GitHub Actions; the job needs `permissions: id-token: write`), `azure_federated_token`, or `azure_federated_token_file`. The app registration then needs a federated credential with audience `api://AzureADTokenExchange`; its role assignments do not change.
 - **`validate query --platform sentinel --live`** runs each rule's query for one row over the last minute in the workspace. A server error or rate limit still there after the retries leaves the query unverified (`query_unverified`, exit `2`), not rejected: run it again.
 - Coordinate with `opentide-rule` for the structural placement and `detection-engineering` for hunt-to-rule conversion discipline.
+
+---
+
+## Backtest
+
+`opentide backtest` counts the alerts a `configurations.sentinel` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed**: Log Analytics queries, folded into one query when the query only filters and projects, run by run when it aggregates. The alert model applies the trigger per run, `AlertPerResult` caps (150, 30 for near-real-time rules; both unverified), suppression for the whole rule and no deduplication across runs, so a lookback longer than the frequency counts the same alert twice, as Microsoft documents: set lookback and frequency together. Incidents are reported beside the count. Limits: 5 concurrent queries, 500,000 records and 10 minutes per query.
+
+Fidelity is `replayed` here; the platform's calibration on a real tenant is not yet done, so quote the count as a measurement with its fidelity and notes, never as exact. Check the installed engine with `opentide --json info --platform sentinel` (`backtest.state`, `backtest.fidelity`).
