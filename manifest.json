@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-12-12T18:22:44Z",
+  "generated_at": "2026-12-15T03:04:56Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -13,6 +13,11 @@
       "slug": "amazon-web-services",
       "name": "amazon-web-services",
       "description": "AWS security telemetry and internals for detection engineering — CloudTrail event structure (management vs data events, read-only vs write), IAM mechanics (roles, policies, assume-role chains, SCPs, permission boundaries), GuardDuty finding types, S3 access logging, VPC Flow Logs, Lambda execution model, cross-account access patterns, and the mapping between AWS operations and detection telemetry. Use when authoring detections targeting AWS cloud infrastructure abuse, privilege escalation, data exfiltration, or persistence."
+    },
+    {
+      "slug": "backtest",
+      "name": "backtest",
+      "description": "Alert budgets and backtesting with opentide: when to run opentide backtest (before merging a new or changed rule, --changed in CI, --all to measure the debt), how to read a result (status, level, fidelity native, replayed or estimated, lower bounds such as timed_out, truncated and partial, notes such as clipped, unsupported versus unreachable, grandfathered, no_data), how to write a backtest.toml budget, override and exception through the two-pull-request flow with CODEOWNERS, how to tune a noisy rule with --samples, the backtest_rule MCP tool, --plan for an offline look, and --calibrate. Never promises an accuracy: calibration is per platform. Use when a rule may raise too many alerts, when a pull request fails the backtest check, when a result says over, incomplete, unreachable or would_deactivate, or when setting or changing an alert budget."
     },
     {
       "slug": "bitdefender-gravityzone",

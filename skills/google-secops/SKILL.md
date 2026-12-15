@@ -423,3 +423,11 @@ For syntax not covered here, or any doubt about a limit, go to Google's pages un
 repeated fields, reference lists), `reference/udm-field-list`,
 `detection/run-frequency`, `detection/yara-l-best-practices`. Community rules:
 `chronicle/detection-rules` on GitHub. The engine and `verifyRuleText` outrank this skill.
+
+---
+
+## Backtest
+
+`opentide backtest` counts the alerts a `configurations.google_secops` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **native**: the Chronicle test rule (which persists nothing) is the only engine that measures a YARA-L rule, because the rule holds no search to replay. It returns at most 14 days and 10,000 detections a call (`truncated` past it, a lower bound) and allows 3 calls a minute. Detections count only when the block's `alerting` is on in the measured strategy; detections with alerting off are reported beside the count. A rule the test rule cannot be planned for is `unsupported`, never an empty estimate.
+
+Fidelity is `native` here; the platform's calibration on a real tenant is not yet done, so quote the count as a measurement with its fidelity and notes, never as exact. Check the installed engine with `opentide --json info --platform google_secops` (`backtest.state`, `backtest.fidelity`).

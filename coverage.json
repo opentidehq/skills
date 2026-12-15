@@ -1,90 +1,104 @@
 {
-  "$comment": "Which skills cover each opentide platform, and the engine capabilities they were written against. scripts/check-opentide-coverage.sh compares this file with `opentide --json info`; update it in the same pull request as the skills it describes. See AGENTS.md, 'Keeping skills in step with opentide'.",
+  "$comment": "Which skills cover each opentide platform, and the engine capabilities they were written against. scripts/check-opentide-coverage.sh compares this file with `opentide --json info`; `backtest` mirrors `platforms[].backtest` of that output (state, fidelity), recording the fidelity `opentide backtest` ships for the platform (`native_with` names the setting that upgrades an estimated platform to native); update it in the same pull request as the skills it describes. See AGENTS.md, 'Keeping skills in step with opentide'.",
   "reviewed_against": "1.3.1",
   "platforms": {
     "sentinel": {
       "skills": ["microsoft-sentinel", "kusto-query-language"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "microsoft_defender": {
       "skills": ["microsoft-defender", "kusto-query-language"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "splunk": {
       "skills": ["splunk-spl-processing"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "crowdstrike": {
       "skills": ["crowdstrike-falcon"],
       "can_deploy": true,
       "can_validate": false,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "carbon_black_cloud": {
       "skills": ["carbon-black-cloud"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "estimated"}
     },
     "sentinel_one": {
       "skills": ["sentinelone-singularity"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "estimated"}
     },
     "harfanglab": {
       "skills": ["harfanglab"],
       "can_deploy": true,
       "can_validate": false,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "unsupported", "fidelity": null}
     },
     "elastic": {
       "skills": ["elastic-security"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "native"}
     },
     "sysdig": {
       "skills": ["sysdig-secure", "linux-internals"],
       "can_deploy": true,
       "can_validate": false,
-      "can_query": false
+      "can_query": false,
+      "backtest": {"state": "unsupported", "fidelity": null}
     },
     "bitdefender": {
       "skills": ["bitdefender-gravityzone"],
       "can_deploy": true,
       "can_validate": false,
-      "can_query": false
+      "can_query": false,
+      "backtest": {"state": "unsupported", "fidelity": null}
     },
     "graylog": {
       "skills": ["graylog"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "exabeam": {
       "skills": ["exabeam-siem"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "google_secops": {
       "skills": ["google-secops"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "native"}
     },
     "datadog": {
       "skills": ["datadog-cloud-siem"],
       "can_deploy": true,
       "can_validate": true,
-      "can_query": true
+      "can_query": true,
+      "backtest": {"state": "available", "fidelity": "estimated", "native_with": "native_jobs"}
     }
   }
 }

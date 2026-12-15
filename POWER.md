@@ -106,6 +106,7 @@ Load steering on demand — do not read everything upfront.
 | Sysdig / Falco | `skills/sysdig-secure/SKILL.md` |
 | Bitdefender GravityZone | `skills/bitdefender-gravityzone/SKILL.md` |
 | ATT&CK mapping | `skills/mitre-attack/SKILL.md` |
+| Alert volume, backtest, alert budget | `skills/backtest/SKILL.md` |
 | Threat hunt / hypothesis | `skills/threat-hunting/SKILL.md` |
 | Cross-object lifecycle | `skills/detection-engineering/SKILL.md` |
 

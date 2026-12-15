@@ -355,3 +355,11 @@ Scheduled Search: common Metasploit/Meterpreter default port. Adjust port list p
 - [ ] Live Response scripts reviewed before automation.
 - [ ] SIEM ingestion method documented (Data Forwarder vs API polling).
 - [ ] Reputation filtering considered (`process_effective_reputation:NOT_LISTED`).
+
+---
+
+## Backtest
+
+`opentide backtest` counts the alerts a `configurations.carbon_black_cloud` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **estimated**: one process search over the window, distinct `process_guid` per report over the watchlist's rolling hour, alerts grouped by `threat_id` (the grouping is unverified for watchlist alerts). Raw watchlist hits are reported beside the count. Limits: 30 days of events and 1,000 POSTs per 5 minutes. Needs process-search read only; nothing on watchlists, reports or alerts.
+
+Fidelity is `estimated` here; the platform's calibration on a real tenant is not yet done, so quote the count as a measurement with its fidelity and notes, never as exact. Check the installed engine with `opentide --json info --platform carbon_black_cloud` (`backtest.state`, `backtest.fidelity`).

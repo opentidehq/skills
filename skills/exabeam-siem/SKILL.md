@@ -367,3 +367,11 @@ its reference checker, which agree with Exabeam's own published correlation rule
 oracle is a tenant's Search API. If a construct is not covered here and the engine rejects or does not
 know it, check Exabeam's Search and Correlation Rules documentation on docs.exabeam.com and test it in
 Search. Never invent syntax to get past a diagnostic.
+
+---
+
+## Backtest
+
+`opentide backtest` counts the alerts a `configurations.exabeam` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed** through `POST /search/v2/events` with `groupBy`, windowed client-side. A budget counts triggers whose outcome is `alert` or `case`; `outcome = none` and anything under `test_mode` are reported beside the count, not counted. Limits: 100 requests a minute and 31 days of default search.
+
+Fidelity is `replayed` here; the platform's calibration on a real tenant is not yet done, so quote the count as a measurement with its fidelity and notes, never as exact. Check the installed engine with `opentide --json info --platform exabeam` (`backtest.state`, `backtest.fidelity`).

@@ -390,3 +390,11 @@ A modifier applies when every condition it sets holds. `opentide validate` check
 | `eval` / `stats` function lookup | `references/Eval-and-Stats-Functions.md` |
 | TERM/PREFIX, subsearch limits, summary indexing, mstats, scheduling | `references/Best-Practices.md` |
 | Rejection checklist AP-S1–S12 | `references/Anti-Patterns.md` |
+
+---
+
+## Backtest
+
+`opentide backtest` counts the alerts a `configurations.splunk` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed**: search jobs with `earliest_time`, `latest_time` and `now` set per run, so a relative time modifier is reproduced exactly, or folded. `Real Time` rules are **estimated**. A budget counts notable events, one per run (`trigger.type = once`) or per result, with throttling applied per group; throttled results are reported beside the count. Risk-based (finding-based) detections are `unsupported`, as is a search that cannot be read as either kind (`splunk_risk_unresolved`). A Splunk cron is read in UTC, which Splunk does not state (unverified; `--plan` says so).
+
+Fidelity is `replayed` here; the platform's calibration on a real tenant is not yet done, so quote the count as a measurement with its fidelity and notes, never as exact. Check the installed engine with `opentide --json info --platform splunk` (`backtest.state`, `backtest.fidelity`).

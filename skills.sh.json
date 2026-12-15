@@ -17,6 +17,7 @@
       "description": "Hunt-to-rule lifecycle, hypothesis discipline, and MITRE ATT&CK mapping.",
       "skills": [
         "detection-engineering",
+        "backtest",
         "threat-hunting",
         "mitre-attack"
       ]
