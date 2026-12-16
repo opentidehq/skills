@@ -294,6 +294,11 @@ State and lifecycle:
 - Every `PUT` carries `?schedule=true|false`; a disable is an unscheduled update.
   A `PUT` answering 404 re-creates the definition (`graylog_definition_recreated`);
   under `DISABLEMENT` the id is removed instead (`graylog_definition_missing`).
+- A deletion reads the definition first: Graylog answers `204` to the `DELETE`
+  of an id it does not have. Its own `404` `Event definition <id> doesn't exist`
+  sends no `DELETE`, removes the id and reads `skipped`, `already gone from the
+  tenant`; any other failed read (a route's `404`, a `403`, a `5xx`) fails the
+  rule, deletes nothing and keeps the id.
 - A create that gets no answer is **not retried** (`graylog_create_unconfirmed`):
   titles are not unique, and a retry could create a duplicate. Find it by title
   (or the `opentide.<uuid>` tag on 7.2), then delete it or record its id.
