@@ -159,7 +159,8 @@ is unfinished it also holds `replaces` and `replaces_name`, the old rule's id an
   hold its name hold the tuned rule. The binding's `tuning` says so; the rule is read first
   only to tell it held from gone. A `404` is gone only when the rule-name lookup lists no rule
   of its id: then nothing is written (no policy left, no `DELETE`) and the row is `skipped`,
-  `already gone from the tenant`. A read or lookup that fails fails the rule, nothing written.
+  `already gone from the tenant`. A read or lookup that fails fails the rule, nothing written, and so does a `404` read while the
+  lookup still lists the id (the read's path answered, not the rule): the id is kept.
 - **Rule gone on Sysdig (404)** — recreated with a warning (`sysdig_rule_recreated`; the row
   reads `create`, `reason: recreated: missing on tenant`), or, under disablement, the stale id
   is forgotten.

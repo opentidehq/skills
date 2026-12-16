@@ -281,7 +281,8 @@ applies to the two `_CUSTOMIZABLE` frequencies only.
    once the instance's rule list (every page) answers without the rule, since a
    wrong `project`, `location` or `instance` answers `NOT_FOUND` too: the row is
    then `skipped`, `already gone from the tenant`. A list that names the rule or
-   fails fails it and keeps the binding.
+   fails (a page that is not a JSON object, a page token seen before) fails it and keeps the
+   binding.
 
 Deploy never finds a rule by name, and lists rules only to confirm a
 `DELETION`'s `NOT_FOUND`: **commit `.opentide/states/deployment/`**, or the next
