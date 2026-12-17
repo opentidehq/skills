@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-12-16T22:19:15Z",
+  "generated_at": "2026-12-17T22:05:41Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -162,7 +162,7 @@
     {
       "slug": "splunk-spl-processing",
       "name": "splunk-spl-processing",
-      "description": "Splunk Enterprise and Enterprise Security SPL authoring for detection engineering — index/sourcetype/time discipline, tstats/CIM acceleration, ESCU macro layers, ES correlation searches, notables, and RBA. Use when authoring or reviewing SPL, configurations.splunk blocks of detection rules, ES correlation searches, or translating KQL hypotheses to Splunk. Pair with detection-engineering and opentide-rule."
+      "description": "Splunk Enterprise and Enterprise Security SPL authoring for detection engineering — index/sourcetype/time discipline, tstats/CIM acceleration, ESCU macro layers, managed `[[macros]]`, ES correlation searches, notables, and RBA. Use when authoring or reviewing SPL, configurations.splunk blocks of detection rules, ES correlation searches, or translating KQL hypotheses to Splunk. Pair with detection-engineering and opentide-rule."
     },
     {
       "slug": "sysdig-secure",
