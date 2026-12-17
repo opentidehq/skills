@@ -615,7 +615,11 @@ The lifecycle:
    before any write (`datadog_rule_default`): remove the id from the shard.
 5. **A recorded rule that is gone** (`404` or `isDeleted`) is created again
    (`datadog_rule_recreated`, reported as the action `create`), or forgotten under `DISABLEMENT` or
-   `DELETION` (`datadog_rule_missing`).
+   `DELETION` (`datadog_rule_missing`; a `DELETION` row is `skipped`, `already gone from the
+   tenant`). Datadog's `404` body does not name the rule, so a wrong `api_url` reads the same:
+   before a rule is forgotten, deploy lists the org's custom rules after the `404` (every page), and
+   the rule is gone only when that list lacks its id. A list that still holds it, or that fails,
+   fails the rule (`datadog_request_failed`) and keeps its id; `isDeleted: true` is gone as read.
 6. **Keys and limits.** A `401` or a `403` anywhere stops the tenant with
    `datadog_tenant_unauthorized`: a refused key, or, once the keys are valid, a missing scope or
    Cloud SIEM not activated. DNS, TLS or a timeout is `datadog_tenant_unreachable`. A `429` is waited
