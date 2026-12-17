@@ -252,8 +252,8 @@ The lifecycle, through the Correlation Rules API (`/correlation-rules/v2/rules`)
 | Create gets no answer or a `5xx` | **Never resent** (`exabeam_create_unconfirmed`): the rule may exist. Find it in the console; delete it, or record its id in the shard deliberately |
 | Update | `PUT` with the **whole** rule every time: edits made in the console are overwritten |
 | `DISABLEMENT` strategy | The same `PUT` with `enabled: false` |
-| Bound rule gone (`404`) | Created again (`exabeam_rule_recreated`), or the id dropped under `DISABLEMENT` |
-| `DELETION` answered `404` | A wrong `url` answers `404` too, so deploy lists the tenant's rules (`GET /correlation-rules/v2/rules`, unfiltered) and matches the id: absent, the row is `skipped`, `already gone from the tenant`, and the id dropped (`exabeam_rule_missing`); still listed, or a listing that fails, fails the rule (`exabeam_request_failed`) and keeps the id |
+| Bound rule gone (`PUT` answered `404`) | Created again (`exabeam_rule_recreated`); under `DISABLEMENT`, confirmed as a `DELETION`'s `404` is (next row), then the id dropped and nothing created |
+| `DELETION` or `DISABLEMENT` answered `404` | A wrong `url` answers `404` too, so deploy lists the tenant's rules (`GET /correlation-rules/v2/rules`, unfiltered) and matches the id: absent, the id is dropped (`exabeam_rule_missing`) and a deletion's row is `skipped`, `already gone from the tenant`; still listed, or a listing that fails, fails the rule (`exabeam_request_failed`) and keeps the id |
 | Removing `schedule` from a block | The `PUT` may leave the old schedule on the rule: `exabeam_schedule_retained` asks you to clear it in the console |
 | Exabeam stopped the rule | `exabeam_rule_auto_disabled`. Exabeam disables a rule whose sequences match more than 500 times, or that triggers more than 50 times, in five minutes, or whose query or context table is broken. Tighten the filter; do not just redeploy |
 
