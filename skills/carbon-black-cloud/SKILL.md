@@ -259,6 +259,7 @@ When CBC content lives in `configurations.carbon_black_cloud`:
 
 - **Identify the surface** (Watchlist Report / Scheduled Search / API IOC) in the configuration block.
 - **Watchlist Report metadata** (title, description, severity, MITRE tags) populated; the MDR `description` mirrors / extends with operational context.
+- **One rule, one Report.** opentide deploys each rule as its own Watchlist Report, titled with the rule's `name` and holding its one IOC (id = `metadata.uuid`, value = the `query`). The block has no `report` key (removed in platform-carbon-black-cloud 1.4): a block that sets it, or a `[[modifiers]]` entry of `platforms/carbon_black_cloud.toml` that writes it, fails `opentide validate` with `carbon_black_report_removed`; run `opentide migrate carbon-black-report --apply`. Two rules with the same `name` in one watchlist fail `carbon_black_report_collision`, so give each rule a distinct name. Never put several rules in one Report; group them in a watchlist instead.
 - **Sensor tier requirement** declared (Endpoint Standard vs Enterprise EDR) so reviewers can assess fitness.
 - **Retiring a rule.** `opentide deploy --prune` cannot remove a Carbon Black Cloud rule whose file was deleted; it says so, and the rule must be removed in the Carbon Black Cloud console by hand. Retire a rule through its `DELETION` status instead of deleting the file.
 - Coordinate with `opentide-rule` for placement and `detection-engineering` for lifecycle.
@@ -343,6 +344,7 @@ Scheduled Search: common Metasploit/Meterpreter default port. Adjust port list p
 
 - [ ] Surface identified (Watchlist Report / Scheduled Search / IOC).
 - [ ] One TTP per Report.
+- [ ] No `report` key in the block; the rule's `name` is unique within its watchlist.
 - [ ] Severity calibrated (8–10 for paging-worthy, 5–7 for behavioural, 1–4 for informational).
 - [ ] MITRE mapping in Report metadata + MDR description.
 - [ ] Process correlation via `process_guid`, not PID.
