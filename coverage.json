@@ -1,6 +1,6 @@
 {
   "$comment": "Which skills cover each opentide platform, and the engine capabilities they were written against. scripts/check-opentide-coverage.sh compares this file with `opentide --json info`; `backtest` mirrors `platforms[].backtest` of that output (state, fidelity), recording the fidelity `opentide backtest` ships for the platform (`native_with` names the setting that upgrades an estimated platform to native); `macros` (Splunk only) records the search-macro contract and drift kind the skill was written against; update it in the same pull request as the skills it describes. See AGENTS.md, 'Keeping skills in step with opentide'.",
-  "reviewed_against": "1.3.1",
+  "reviewed_against": "1.4.1",
   "platforms": {
     "sentinel": {
       "skills": ["microsoft-sentinel", "kusto-query-language"],
