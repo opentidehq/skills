@@ -1,6 +1,6 @@
 ---
 name: harfanglab
-description: HarfangLab orb / EDR detection engineering — Sigma rule authoring in opentide's validated YAML schema (selections array, modifiers, conditional field validation), RHQL hunt query language, YARA file/memory scanning (opentide structure with imports, meta.context, auto-routing), full logsource category catalogue (39 Windows, 12 Linux, 6 macOS), 21 Sigma modifiers, the offline Sigma condition and modifier checks (`harfanglab_sigma_condition`, `harfanglab_sigma_modifier`), maturity/confidence/action lifecycle, exclusion discipline, and SIEM ingestion patterns. Distilled from the opentide HarfangLab sub-schema and SigmaHQ (3132 rules). Use for harfanglab-keyed configurations in opentide detection rules.
+description: HarfangLab orb / EDR detection engineering — Sigma rule authoring in opentide's validated YAML schema (selections array, modifiers, conditional field validation), Sigma checked offline by opentide 1.5.0 under the harfanglab dialect (the closed catalogue of 3 products, 55 product and category pairs, 740 fields and 21 modifiers, the sigma_* codes, validate query --platform harfanglab --file x.sigma), RHQL hunt query language, YARA file/memory scanning (opentide structure with imports, meta.context, auto-routing), maturity/confidence/action lifecycle, exclusion discipline, and SIEM ingestion patterns. Distilled from the opentide HarfangLab sub-schema, the Sigma specification 2.1.0 and SigmaHQ. Use for harfanglab-keyed configurations in opentide detection rules.
 ---
 
 # HarfangLab orb (EDR) — content authoring
@@ -13,10 +13,10 @@ This skill encodes operational context for content authoring against HarfangLab'
 
 | Surface | Purpose | Authoring expression |
 |---|---|---|
-| **Sigma rules** | Behavioural detection rule packs | Sigma YAML (HarfangLab tooling translates internally) |
+| **Sigma rules** | Behavioural detection rule packs | Sigma YAML (HarfangLab tooling translates internally); in opentide, the `sigma` block, checked offline against HarfangLab's catalogue (§2) |
 | **Custom detection rules** | Customer-authored behavioural rules | Sigma YAML, optionally with RHQL extensions |
 | **RHQL hunting** | Ad-hoc hunting queries | RHQL |
-| **YARA rules** | File / memory pattern matching | Standard YARA |
+| **YARA rules** | File / memory pattern matching | Standard YARA, checked offline as YARA-X 1.x compiles it (§4) |
 | **Whitelists** | Exclusions for known-good behaviour | Path / hash / signer / process |
 | **Threat Intel** | IOC ingestion | STIX / CSV / API |
 
@@ -113,60 +113,128 @@ harfanglab:
 | `expand` | Expand placeholder values | Pipeline integration |
 | `gt` / `gte` / `lt` / `lte` | Numeric comparisons | Threshold detection |
 
-### What `opentide validate` checks in a Sigma block
+These 21 are HarfangLab's list, as its console documents them. The list is closed for warnings, not for errors: a modifier the Sigma specification 2.1.0 has outside it (`neq`, the regex flags `i`, `m`, `s`, and the time parts `minute`, `hour`, `day`, `week`, `month`, `year`) is the warning `sigma_modifier_unsupported`, and a word in neither is the error `sigma_unknown_modifier`. HarfangLab publishes no list, so a warning on a modifier you chose on purpose means "test it on a tenant", not "it fails".
 
-Two checks read the block without a Sigma engine, so they run offline, with no tenant. The modifier check reads the block as written; the condition check runs once the block's own fields have validated, so fix any other schema error in the block first. opentide 1.2.0 added both; 1.1.0 and earlier do not report either, and `opentide explain harfanglab_sigma_condition` finds its page only on a release that has them.
+### Sigma is checked offline (opentide 1.5.0)
 
-| Code | Severity | Where | Reported by | Meaning |
-|---|---|---|---|---|
-| `harfanglab_sigma_condition` | **error** | `configurations.harfanglab.sigma.condition` | `opentide validate` (its `schema` check) and the editor; not `lint` | The `condition` names a selection `sigma.selections` does not define, or a `1 of` / `all of` / `any of` pattern matches no selection. HarfangLab refuses such a rule at deploy |
-| `harfanglab_sigma_modifier` | **warning** | `configurations.harfanglab.sigma.selections.<N>.modifiers.<M>` | `opentide lint` (its `queries` check) and `opentide validate` | A `modifiers` entry is not in the Sigma specification's list. `validate` does not fail on it; `--strict` does |
+opentide 1.5.0 checks a `sigma` block with a Sigma engine: the language `sigma` ([sigma-1.0](https://github.com/opentidehq/specifications/blob/main/specs/languages/sigma-1.0.md), the Sigma specification 2.1.0, with pySigma as the conformance reference), under HarfangLab's **dialect** (`harfanglab`, [harfanglab-1.0](https://github.com/opentidehq/specifications/blob/main/specs/platforms/harfanglab-1.0.md#sigma-language-and-dialect)). No tenant, no credentials, no network. `--live` still reports `supported: false`. opentide never converts a rule to a backend query and never says whether a rule matches events: matching is HarfangLab's, and a rule is deployed as assembled. A file is checked alone: `related`, `correlation.rules` and `filter.rules` name other files' rules, so none is resolved.
 
-**How to write a block that passes both**
+On 1.4.x and earlier the engine is absent: only `harfanglab_sigma_condition` and `harfanglab_sigma_modifier` exist (see "What changed since 1.4.x" below), and nothing checks fields or log sources.
 
-- Give every selection a `name`, and write each name in `condition` exactly as it is spelled there. Names are **case-sensitive**: `ProcessMatch` is not `processmatch`.
-- A `1 of`, `all of` or `any of` pattern (`1 of selection_*`, `all of filter_?`) takes `*` and `?` and must match the `name` of at least one selection. `1 of them`, `all of them` and `any of them` need at least one selection.
-- `and`, `or`, `not` and parentheses are always read. Text after an aggregation's `|` (`selection | count() by Image > 5`) is not read, so nothing there is reported.
-- Write each modifier as its own entry of the `modifiers` array, lowercase, as in the catalogue above. A chained entry such as `contains|all` is read as two modifiers and passes the check; two entries (`contains`, `all`) is the form opentide's own fixtures use.
+**What the engine reads.** Not the block's keys but the Sigma document deploy assembles from them, with each finding mapped back to the block field it is about:
 
-**`harfanglab_sigma_condition` (error)**
+| Document | From |
+|---|---|
+| `title`, `id`, `author`, `level` | the rule's `name`, `metadata.uuid`, `metadata.author`, and `response.alert_severity` (`Informational` → `informational` … `Critical` → `critical`; missing → `medium`) |
+| `tags`, `falsepositives` | `tags`, `sigma.false_positives` |
+| `logsource` | `sigma.logsource.product` and `sigma.logsource.category` |
+| `detection.<name>` | every `selections` entry with that `name`, **merged into one map** of `field\|modifier\|modifier: value`; the modifiers keep the order written |
+| `detection.condition` | `sigma.condition` |
 
-The message names the selection (`the condition names the selection "filter", which sigma.selections does not define`), adds `did you mean "<name>"?` when a defined selection is close, and lists what is defined. A pattern says `the condition's pattern "filter_*" matches no selection of sigma.selections`. At most the first 20 problems of one condition are reported, each once.
+Consequences for how you write a block:
 
-```yaml
-      selections:
-        - name: selection
-          field: Image
-          modifiers: [endswith]
-          value: '\cmd.exe'
-      condition: selection and not filter   # no selection named filter: error
+- A selection is **one AND map**: every field of it must match. A selection is not an OR of maps. Test several fields of one selection by writing several entries with the same `name`; get an OR from a list `value` (a list is OR, or AND with the `all` modifier) or from combining names in `condition`.
+- The same `field` with the same `modifiers` twice under one `name` is `sigma_duplicate_key` (an error): the merged map holds the key once and a YAML reader would keep only the last, so a test is silently lost. The same field with *different* modifiers is two keys and fine.
+- Names are case-sensitive. `Image` is a field, `image` is not (`Imphash` is, `imphash` is not).
+
+**Two dialects.** `harfanglab` (every `sigma` block, and everything run with `--platform harfanglab`) consults HarfangLab's closed catalogue, and every departure from it is a **warning**, never an error: HarfangLab publishes no Sigma reference, so the catalogue is a transcription of its console documentation and a field it adds later is a warning until opentide follows. `standard` (a `.sigma` file with no `--platform`, a Sigma YAML document an editor reads as Sigma) advises from the SigmaHQ taxonomy with **hints only**: a log source or field of your own is never a finding. A severity is an **error** when pySigma would refuse the rule or the YAML is broken, a **warning** when the dialect's catalogue says no or the form loads and does not do what it seems, a **hint** when it is advice. `validate` fails on errors; a warning fails only under `--strict`; a hint never fails, `--strict` included.
+
+**Running it**
+
+```bash
+# Every offline query check of the repository, Sigma blocks included (JSON: the `queries` check)
+opentide validate
+opentide validate query --platform harfanglab
+
+# One Sigma file under the HarfangLab dialect (a .sigma file, or a .yml / .yaml that reads as Sigma)
+opentide validate query --platform harfanglab --file x.sigma
+opentide validate query --platform harfanglab --file rules/whoami.yml --strict
+
+# The same file under the standard dialect (SigmaHQ taxonomy, hints)
+opentide validate query --file x.sigma
+opentide lint --file x.sigma
+
+# Explain a code
+opentide explain sigma_unknown_field
 ```
 
-Fix it by defining the selection under `sigma.selections` with that `name`, or by correcting the name in `condition`. Often it is a typo: read the `did you mean` hint first; otherwise a selection was renamed without updating `condition`. Then run `opentide validate` again.
+`--platform harfanglab` is what selects the HarfangLab dialect and what lets `.yml` and `.yaml` through: those suffixes are Tide's everywhere else, so a YAML file is read as Sigma only when it reads as Sigma (a top-level `detection` and `logsource`, or `correlation`, or `filter`) and names no Tide schema. A `.sigma` file is always Sigma. Another platform refuses a Sigma file (`--platform sentinel` checks KQL). Over MCP, `validate_query` takes `platform: harfanglab` and `language: sigma` (or a Sigma text with no language; HarfangLab's default is still `yara`). In the editor, a `.sigma` file, the language id `sigma`, and a YAML document that is no Tide object and has `detection` and `logsource` (or `correlation`, or `filter`) are Sigma, with diagnostics, hover and completion; a Tide rule's `sigma` block gets the diagnostics on its own fields. Without `--platform`, `--queries warn` reports an error as a warning and `--strict` fails on warnings.
 
-**`harfanglab_sigma_modifier` (warning)**
+**The codes**
 
-The message names the modifier and the field (`the modifier "contians" on field "CommandLine" is not one the Sigma specification defines; did you mean "contains"?; HarfangLab may refuse the rule`).
+Severities are the `harfanglab` dialect's, as `opentide validate` and `lint` report them. All 17 `sigma_*` codes have a page: `opentide explain <code>`.
+
+| Code | Severity | Reported on (block field) | Meaning and fix |
+|---|---|---|---|
+| `sigma_unknown_identifier` | **error** | `sigma.condition` | The condition names a selection no entry defines (`selection and not filter` with no `filter`). Define a selection with that `name`, or correct the name (case matters; read the `did you mean` hint first). HarfangLab refuses such a rule at deploy |
+| `sigma_pattern_matches_none` | **error** | `sigma.condition` | A `1 of`, `any of` or `all of` pattern, or `them`, matches no selection (`1 of filter_*` with none named `filter_…`). A `*` spans names; a name starting with `_` is matched only by a pattern that starts with `_` |
+| `sigma_unknown_modifier` | **error** | `sigma.selections[i].modifiers[j]` | A word the Sigma specification does not define (`contians`). It is no typo-tolerant modifier: it would deploy as part of the field name and the selection would test nothing. Write the specification's modifier |
+| `sigma_modifier_unsupported` | warning | `sigma.selections[i].modifiers[j]` | The specification has the modifier and HarfangLab's list of 21 lacks it: `neq`, the regex flags `i`, `m`, `s`, and the time parts `minute`, `hour`, `day`, `week`, `month`, `year`. Rewrite without it (negate with a `filter` selection and `not` in `condition`) or confirm on a test tenant before relying on it |
+| `sigma_unknown_logsource` | warning | `sigma.logsource.product` or `.category` | HarfangLab needs a `product` (`windows`, `linux`, `macos`) **and** a `category` that product has. `windows` with `dns` is wrong: the category is `dns_query`. A `service` is not part of the catalogue and is not checked |
+| `sigma_unknown_field` | warning | `sigma.selections[i].field` | The field is not one of that (product, category) pair's fields, with the nearest name suggested. Fields belong to the pair alone: a name valid for `file_create` is not valid for `file_write` unless the pair lists it, and names are case-sensitive (`md5`, `sha1`, `sha256` are lower case in `process_creation`) |
+| `sigma_duplicate_key` | **error** | `sigma.selections[i].field` (the second entry) | The same field with the same modifiers twice under one `name`. Merge the values into one list, or give one entry another modifier or `name` |
+| `sigma_modifier_combination` | error; warning for a bare encoding and `all` on one value | `modifiers[j]`, or the `value` | `re` is the first modifier and `cidr` too; a flag (`i`, `m`, `s`) needs `re` before it; `exists` takes a boolean; `lt`, `lte`, `gt`, `gte` take an unquoted number (`'5'` is a string); `fieldref` and `re` take a string; `base64` and `base64offset` take a string with no wildcard and never follow `contains`. Warnings: `utf16`, `utf16le`, `utf16be` or `wide` with no `base64` or `base64offset`, and `all` on a single value |
+| `sigma_invalid_regex` | error; warning for constructs outside the appendix | `sigma.selections[i].value` | A `re` value RE2 refuses (back-reference, look-around, an unclosed group). An inline `(?i)` and a lazy `.*?` are warnings |
+| `sigma_invalid_cidr` | **error** | `sigma.selections[i].value` | A `cidr` value that is no IPv4 or IPv6 network (`10.0.0.300/8`) |
+| `sigma_parse_error` | **error** | `sigma.condition` (a condition) | The condition does not parse: an empty condition, an unbalanced parenthesis, a dangling `and`, two operands in a row, **upper-case `AND`** (keywords are lower case), `2 of` (only `1 of`, `any of`, `all of`). Once per document: no other check runs until it is fixed |
+| `sigma_aggregation` | warning | `sigma.condition` | A Sigma 1 aggregation (`selection \| count() > 5`, `near`) was removed in Sigma 2. HarfangLab's support is not published, so it is a warning; the standard dialect makes it an error. Prefer a plain condition |
+| `sigma_unused_identifier` | warning | `sigma.selections[i].name` (the first entry of that name) | A selection no condition reaches: not named, not matched by a pattern, not covered by `them`. Use it or delete it. A name starting with `_` is exempt |
+| `sigma_all_of_them` | hint | `sigma.condition` | `all of them` stops a later `filter` selection from being added. Use `all of selection_*` |
+| `sigma_attribute_type` | error; warning for a `YYYY/M/D` date and, under `harfanglab`, a tag with no namespace | `tags`, or the rule field it comes from | A value of the wrong type or outside its enum (`level`, `status`, an `id` that is no UUID). Rarely from a block, which sets those from the rule |
+| `sigma_missing_attribute` | error | `sigma`, or the rule field | A required key is missing (`title`, `logsource`, `detection.condition`, a search identifier). A block assembles these from the rule, so it surfaces for standalone files |
+| `sigma_unknown_attribute` | hint | (standalone files) | A top-level key the specification does not define; custom attributes are allowed |
+
+The first six are the ones a block hits in practice; a diagnostic on text deploy writes itself (the title, the id, the author, the level) lands on the rule field it comes from, or on `sigma` when none applies.
+
+**What changed since 1.4.x** (so an old note or a CI log still reads): `harfanglab_sigma_condition` (an error, schema check) became `sigma_unknown_identifier` or `sigma_pattern_matches_none`, still an error at `condition`; `harfanglab_sigma_modifier` (a warning) became `sigma_unknown_modifier`, now an **error** for a word outside the specification, and `sigma_modifier_unsupported`, a warning for `neq`, `i`, `m`, `s` and the time modifiers, which used to pass. Both moved from `validate`'s `schema` check to its `queries` check, so JSON reports them under `queries` and `--queries warn` demotes them. `opentide explain harfanglab_sigma_condition` and `harfanglab_sigma_modifier` no longer find a page on 1.5.0.
+
+**How to write a block that passes cleanly**
+
+- Pick a `product` and a `category` first, then take every `field` from that pair's fields (the catalogue below). The fields of a category are not the fields of a neighbour: the file categories (`file_create`, `file_write`, `file_read`, `file_remove`, `file_rename`, `file_shadowcopy`, `file_download`) have `Path`, `TargetFilename`, `FileName` and `FileDriveType` but no `Image`, and `process_creation` takes `Image` and `ParentImage` and has the hashes as `md5`, `sha1`, `sha256`.
+- Give every selection a `name` and write each name in `condition` exactly as it is spelled there. `1 of`, `all of` and `any of` take `*` (and `them`); keywords are lower case.
+- Write each modifier as its own entry of the `modifiers` array, lower case. A chained entry such as `contains|all` is read as two modifiers and passes; two entries (`contains`, `all`) is the form opentide's own fixtures use.
+- Use a number where a modifier compares (`EventID` with `lt: 5`, not `'5'`), and a boolean for `exists`.
+- Run `opentide validate query --platform harfanglab` and read the warnings before deploy. A `--strict` run fails on them.
 
 ```yaml
-        - name: selection
-          field: CommandLine
-          modifiers:
-            - contians   # not a modifier: warning
-          value: mimikatz
+      sigma:
+        logsource:
+          product: windows
+          category: process_creation
+        selections:
+          - name: selection
+            field: Image
+            modifiers: [endswith]
+            value: '\whoami.exe'
+          - name: selection
+            field: ParentImage
+            modifiers: [endswith]
+            value: '\cmd.exe'
+          - name: filter
+            field: User
+            value: SYSTEM
+        condition: selection and not filter   # one map: Image AND ParentImage, and not User
 ```
 
-A misspelt modifier is not a modifier at all: it deploys as part of the field name (`CommandLine|contians`), so the selection does not test what you meant. Fix it by writing the specification's modifier (`contains`), then run `opentide lint --check queries` again.
-
-It is a warning because no HarfangLab document lists the modifiers it takes: a modifier outside the specification may still be one HarfangLab accepts, so do not treat the warning as proof of a typo for a modifier you chose on purpose. The list opentide checks against is the Sigma specification's: `all`, `base64`, `base64offset`, `cased`, `cidr`, `contains`, `endswith`, `exists`, `expand`, `fieldref`, `gt`, `gte`, `lt`, `lte`, `neq`, `re` with its flags `i`, `m` and `s`, `startswith`, `utf16`, `utf16be`, `utf16le`, `wide`, `windash`, and the time parts `minute`, `hour`, `day`, `week`, `month`, `year`. It is wider than the catalogue above: `neq`, the `re` flags (`i`, `m`, `s`, as in `[re, i]`) and the time parts also pass the check without a warning.
-
-Run `opentide explain harfanglab_sigma_condition` or `opentide explain harfanglab_sigma_modifier` for the full page of either.
+```yaml
+        condition: selection and not filter_main   # no selection named filter_main: sigma_unknown_identifier (error)
+```
 
 ### Logsource category catalogue
 
-Fields available for each selection depend on the `product` + `category` combination. The schema validates this — invalid fields are rejected.
+Fields available for each selection depend on the `product` + `category` combination, and the combination is closed: a `product` and a `category` are required, a category belongs to a product, and each of the **55 pairs** has its own fields (**740 field entries** in all; names are case-sensitive). The Sigma engine checks this offline (§2): a pair or a field outside the catalogue is the warning `sigma_unknown_logsource` or `sigma_unknown_field`, never an error, because the catalogue is HarfangLab's console documentation transcribed (opentidehq/coretide's `HarfangLab.yaml`) and a field HarfangLab adds later is a warning until opentide follows. The full field tables are in the [harfanglab-1.0 spec](https://github.com/opentidehq/specifications/blob/main/specs/platforms/harfanglab-1.0.md#sigma-catalogue); opentide's own catalogue (`data/catalogs/sigma/harfanglab.toml`) also carries HarfangLab's description of each field. An editor reads a bare `.sigma` file under the standard dialect, so HarfangLab's fields are checked on a Tide rule's `sigma` block and by `validate query --platform harfanglab`, not on an open `.sigma` file. A few to start from:
 
-**Windows** (39 categories):
+| Pair | Fields (a selection of them) |
+|---|---|
+| `windows` / `process_creation` | `Image`, `CommandLine`, `ParentImage`, `ParentCommandLine`, `GrandparentImage`, `User`, `UserSID`, `IntegrityLevel`, `OriginalFileName`, `Company`, `Product`, `Imphash`, `md5`, `sha1`, `sha256`, `Signed`, `Signature`, `Ancestors` |
+| `windows` / `network_connection` | `DestinationIp`, `DestinationPort`, `DestinationHostname`, `DestinationNames`, `SourceIp`, `SourcePort`, `Initiated`, `Protocol`, `Image`, `User` |
+| `windows` / `file_create`, `file_write`, `file_read`, `file_remove` | `Path`, `TargetFilename`, `FileName`, `FileDriveType` (`file_write` adds `FirstBytes`); no `Image` |
+| `windows` / `registry_event` | `TargetObject`, `Details`, `PreviousDetails`, `EventType`, `Image`, `ValueType`, `NewName`, `HivePath` |
+| `windows` / `dns_query` | `QueryName`, `QueryType`, `QueryStatus`, `QueryResults`, `IpAddresses`, `Image`, `User` |
+| `windows` / `powershell_event` | `ScriptBlockText`, `PowershellCommand`, `PowershellScriptPath`, `Path`, `Md5`, `Sha1`, `Sha256` |
+| `linux` / `process_creation` | `Image`, `CommandLine`, `CurrentDirectory`, `ParentImage`, `ParentCommandLine`, `User`, `RealUsername`, `EffectiveUsername`, `md5`, `sha1`, `sha256`, `Ancestors`, `MemfdName` |
+
+**Windows** (37 categories):
 
 | Category group | Categories |
 |---|---|
@@ -194,15 +262,16 @@ Fields available for each selection depend on the `product` + `category` combina
 
 When converting a standard SigmaHQ rule to CoreTide format:
 
-1. **`logsource`** → keep `product` and `category`, drop `service` (not used in CoreTide schema)
-2. **`detection` blocks** → convert each named block to a `selections` array item with `name`, `field`, `modifiers`, `value`
+1. **`logsource`** → keep `product` and `category`, drop `service` (not used in CoreTide schema, and not checked). HarfangLab needs both a `product` (`windows`, `linux`, `macos`) and a `category` of that product: a SigmaHQ rule with only a `service` has no category to keep, so choose the category whose fields carry what the rule tests (`eventlog` has `LogName`, `EventID` and `Provider`, for example)
+2. **`detection` blocks** → convert each named block to `selections` array items with `name`, `field`, `modifiers`, `value`
 3. **Pipe modifiers** (`Image|endswith`) → split into `field: Image` + `modifiers: [endswith]`
-4. **Multiple fields in one block** → create separate selection items per field
-5. **`condition`** → keep the boolean expression, reference selection `name` values
-6. **`level`** → map to `action` (informational/low → Alert, medium/high → Alert & Block, critical → Alert, Block & Quarantine)
+4. **Multiple fields in one block** → one entry per field, all with the block's `name` (entries with one `name` merge into one AND map, as the block's keys did)
+5. **`condition`** → keep the boolean expression, reference selection `name` values; an upper-case `AND` or a Sigma 1 aggregation (`| count() > 5`) does not survive
+6. **`level`** → `response.alert_severity` (the Sigma `level` of the deployed document is generated from it: informational, low, medium, high, critical); `action` is a separate decision about blocking, not a restatement of `level`
 7. **`status`** → map to `maturity` (experimental → Experimental, test → Testing, stable → Stable)
 8. **`falsepositives`** → `false_positives` array
 9. **`tags`** → keep ATT&CK format (`attack.t1059.001`), validated by regex pattern
+10. **Check the result** → `opentide validate query --platform harfanglab --file <rule>.yml` on the SigmaHQ rule itself lists, before you convert, each field HarfangLab's category lacks (`sigma_unknown_field`) and each modifier it does not run (`sigma_modifier_unsupported`); run `opentide validate query --platform harfanglab` on the converted block afterwards. A SigmaHQ field absent from the category is a rule to re-think, not a name to rename: it may exist under another category
 
 ---
 
@@ -430,7 +499,7 @@ When HarfangLab content lives in `configurations.harfanglab`:
 - **Changing kind leaves the old rule behind.** A rule whose block moves from `sigma` to `yara` leaves its Sigma rule on the tenant: delete it there.
 - **Deploy reads the block as `validate` does.** A block `validate` refuses (an unknown key, a Sigma selection without `name`, a missing `condition` or `yara.meta.context`, an `arch` written as one string) fails the rule in `deploy` and `deploy --dry-run` with `compile_failed`, naming the key. Run `opentide validate` first.
 - **SDK deploys name the kind.** `Connection.deploy` takes `{"kind": "Sigma" | "YARA", "rule": <compiled rule>}`, and `{"kind": ...}` alone for a delete.
-- **No live validation.** YARA is checked offline (§4); Sigma is not checked on the tenant (`--live` reports `supported: false`). A Sigma block's `condition` and `modifiers` are checked offline (§2): `opentide validate` fails an undefined selection (`harfanglab_sigma_condition`) before deploy.
+- **No live validation.** YARA is checked offline (§4) and so is Sigma (§2, opentide 1.5.0): `opentide validate` fails an undefined selection (`sigma_unknown_identifier`, `sigma_pattern_matches_none`), an unknown modifier and a repeated field before deploy, and warns on a field or log source outside HarfangLab's catalogue. Neither is checked on the tenant: `--live` reports `supported: false`, because HarfangLab has no dry run, so a clean offline run does not prove HarfangLab accepts the rule.
 
 > **Upgrade note (opentide 1.0, platform-harfanglab 1.6).** `[tenants.setup] type` is removed. Delete the key from every HarfangLab tenant. If a manager had two tenants, one for Sigma and one for YARA, keep one of them.
 
@@ -441,12 +510,14 @@ When HarfangLab content lives in `configurations.harfanglab`:
 - [ ] Surface identified (Sigma / RHQL / YARA / Whitelist).
 - [ ] CoreTide schema version set (`schema: platform::harfanglab::1.0`).
 - [ ] `maturity` / `confidence` / `action` lifecycle fields set deliberately.
-- [ ] Sigma `logsource.product` + `logsource.category` valid for the target platform.
+- [ ] Sigma `logsource.product` (`windows`, `linux`, `macos`) and `logsource.category` both set, the category one of that product's (`opentide validate` clean of `sigma_unknown_logsource`).
 - [ ] Sigma `selections` use the CoreTide array format (`name`, `field`, `modifiers`, `value`).
-- [ ] Sigma `field` values validated against the category's allowed field enum.
+- [ ] Sigma `field` values are fields of that (product, category) pair, spelt as the catalogue spells them (`opentide lint` clean of `sigma_unknown_field`).
 - [ ] Sigma `modifiers` chosen deliberately — avoid loose `contains` on high-volume fields.
-- [ ] Sigma `condition` references selection `name` values correctly: same spelling and case, every `1 of` / `all of` pattern matching a selection (`opentide validate` clean of `harfanglab_sigma_condition`).
-- [ ] Sigma `modifiers` each a lowercase Sigma modifier, none misspelt (`opentide lint` clean of `harfanglab_sigma_modifier`).
+- [ ] Sigma `condition` references selection `name` values correctly: same spelling and case, every `1 of` / `all of` pattern matching a selection, keywords in lower case (`opentide validate` clean of `sigma_unknown_identifier`, `sigma_pattern_matches_none` and `sigma_parse_error`).
+- [ ] Sigma `modifiers` each a lowercase modifier from HarfangLab's 21, none misspelt (`sigma_unknown_modifier` is an error) and none the specification has that HarfangLab lacks (`sigma_modifier_unsupported`: `neq`, `i`, `m`, `s`, the time parts).
+- [ ] No field repeated with the same modifiers under one selection `name` (`sigma_duplicate_key`), and no selection no condition reaches (`sigma_unused_identifier`).
+- [ ] `opentide validate query --platform harfanglab` run on the rule and its warnings read, `--strict` where the repository's CI uses it.
 - [ ] `false_positives` populated with known FP scenarios.
 - [ ] `tags` include ATT&CK technique IDs in Sigma format (`attack.t1059.001`).
 - [ ] YARA `meta.context` and `meta.os` set — determines scan scope and routing.
