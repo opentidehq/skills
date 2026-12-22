@@ -179,7 +179,7 @@ What no offline check can tell you: whether the rule fires on real telemetry, ho
 - **Drift.** A recorded rule missing on the tenant is looked up by its tag first and a copy found is adopted. Otherwise an update creates it again (the row is noted `recreated: missing on tenant`), and a disable forgets it (`external_id_missing`).
 - **Kind changes.** `updateCustomRule` takes no `subtype`; turning a Basic rule into YARA or back is refused (`bitdefender_kind_changed`). Deploy the rule with its deletion status first, then deploy the new kind.
 - **Pacing and failures.** Creates and deletes are paced at five per rolling minute per API key; rate limits are waited out. A create with no answer is retried once and, if still unconfirmed, reported (`bitdefender_create_unconfirmed`); when a create or its retry is refused for the name, the rule carrying the marker is adopted, and otherwise the next run's lookup adopts a create that landed; a create answered without a rule id fails the rule. A failed rule does not stop the run; a refused key stops that tenant.
-- **50 YARA rules per company.** GravityZone holds at most 50 YARA rules per company. A deploy that would leave a tenant more than 50 (those deployment state records there plus those it creates or adopts without deleting) refuses each YARA create on that tenant before anything is sent (`bitdefender_yara_rule_limit`, with the counts); updates, deletions and Basic rules go on. Retire rules in one run to make room for creates in the next.
+- **50 YARA rules per company.** GravityZone holds at most 50 YARA rules per company. A deploy that would leave a tenant more than 50 (those deployment state records there plus those it may create: a rule with no recorded id counts unless its status disables or deletes it, since it may be created rather than adopted) refuses each YARA create on that tenant before anything is sent (`bitdefender_yara_rule_limit`, with the counts); updates, deletions and Basic rules go on. Retire rules in one run to make room for creates in the next.
 - **Exclusion rules** (`type: 2`) are never sent, read or removed. Tuning by exclusion stays a console decision outside opentide; document expected false positives in the rule's description.
 
 ### Pull-request staging
@@ -189,7 +189,7 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates ru
 - **Marker.** The tag `opentide:<uuid>`, which every release that deployed to Bitdefender (0.25.0 on) has written, so earlier staging copies are found too. Do not remove it in the console: a rule without it is not found, and a create follows.
 - **Find before create.** A rule with no recorded id is looked up by that tag in the company's custom rules (`getCustomRulesList`, every page, once per tenant per run). None: created. One: adopted, then updated (or disabled or deleted, as the status says) and its id recorded (`bitdefender_rule_adopted`, `adopted: true` in `--json`).
 - **Several** rules with the tag fail the rule (`bitdefender_rule_duplicated`): nothing is written until all but one are deleted on the tenant.
-- **A failed listing** fails the rule (`bitdefender_rule_lookup_failed`) and never leads to a create.
+- **A failed listing** fails the rule (`bitdefender_rule_lookup_failed`) and never leads to a create: a page GravityZone refuses or that does not read, a listing past 500 pages, or one that ends short of the `total` the console reports.
 
 ---
 
