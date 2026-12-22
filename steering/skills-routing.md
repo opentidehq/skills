@@ -32,7 +32,7 @@ All paths are relative to this repository root. Each skill is a `skills/<name>/S
 | `splunk-spl-processing` | SPL, ES, tstats, correlation searches |
 | `crowdstrike-falcon` | FQL, CQL, Custom IOA, Storyline |
 | `carbon-black-cloud` | Watchlists, process_guid, Live Response |
-| `sentinelone-singularity` | DVQL, STAR, Storyline (not Microsoft Sentinel) |
+| `sentinelone-singularity` | STAR rule bodies (S1QL 2.0), DVQL, PowerQuery, Storyline (not Microsoft Sentinel) |
 | `harfanglab` | Sigma, RHQL, YARA |
 | `elastic-security` | Elastic Security rules — Kuery, Lucene, EQL, ES\|QL, ECS |
 | `sysdig-secure` | Sysdig Secure / Falco runtime rules |
