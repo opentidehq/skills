@@ -336,13 +336,14 @@ opentide checks the signature offline as YARA-X 1.x compiles it, under the engin
 ### YARA authoring discipline
 
 - **`meta.context`** must be set — determines where the rule scans.
-- **`meta.os`** must be set — determines file context routing.
+- **`meta.os`** must be set — determines file context routing. It is `Windows`, `MacOS` or `Linux`, or a list of them, each once (`os: [Windows, Linux]`). Deploy writes a list as the meta `os` joined with commas (`os = "Windows,Linux"`), and a `file` in `meta.context` as each system's file context in that order (`file.pe,file.elf`). An empty list, or one that names a system twice, fails `opentide validate` and the deploy (`harfanglab_yara_os`).
 - **Anchor strings** with `at` / `in` where possible to reduce scan scope.
 - **Avoid pure-string YARA** against high-volume telemetry — performance cost is real.
 - **Use modules** (`pe`, `math`) for structural checks rather than brute-force string matching.
 - **`imports`** must list every module referenced in `condition`.
 - **The YARA rule's name comes from the detection rule's `name`.** Deploy lowercases it and turns every character but an ASCII letter, digit or `_` into `_` (`rule_` before a leading digit). A name with a non-ASCII character (`é`), one over 128 characters, or one that derives a YARA keyword fails `opentide validate` (`harfanglab_yara_rule_name`): write the name in ASCII. Two enabled rules whose names differ only in case or punctuation (`a b`, `a-b`) derive one YARA name, which YARA refuses twice: `validate`, `deploy --dry-run` and `deploy` fail both with `compile_failed` until one is renamed. A whole-text `signature` carries its own rule names and is not counted.
-- **`score`** auto-derives from `alert_severity` but can be overridden (Informational=10, Low=30, Medium=50, High=70, Critical=90).
+- **`score`** auto-derives from `alert_severity` (then 50) but can be overridden, with a severity word (Informational=10, Low=30, Medium=50, High=70, Critical=90) or a number from 0 to 100, written as it is (`score: 85`). A number outside 0 to 100 fails `opentide validate` and the deploy (`harfanglab_yara_score`).
+- **`strings`** is optional: a rule whose `condition` uses only modules (`pe.is_dll() and pe.number_of_sections > 8`) leaves it out, and deploy writes no `strings:` section.
 
 ---
 
