@@ -129,7 +129,7 @@ missing field, an unknown key, a wrong type) fails the rule at deploy and in the
 | `condition` | Block `condition`, lines stripped and joined with single spaces, block lists and macros written in (§6) |
 | `priority` | Block `priority`, else `response.alert_severity` (Critical→CRITICAL, High→ERROR, Medium→WARNING, Low→NOTICE, Informational→INFORMATIONAL), else WARNING |
 | `output` | Block `output` on one line, else `<name> \| <default fields>` for `syscall`, `k8s_audit` and `awscloudtrail`; **any other source gets the bare name** |
-| `tags` | Block `tags`, then ATT&CK technique ids (including those inherited through `detection_model`), `mitre_<tactic>` tags, a maturity tag (`maturity_stable`, `maturity_incubating` or `maturity_sandbox`, from the status strategy), then the tenant's `tags` |
+| `tags` | Block `tags`, then ATT&CK technique ids (including those inherited through `detection_model`), `mitre_<tactic>` tags, a maturity tag (`maturity_stable`, `maturity_incubating` or `maturity_sandbox`, from the status strategy), then the tenant's `tags`, then, last and on every rule that is not a tuning, `opentide_uuid:<uuid>` (the marker, see *Pull-request staging* below) |
 | `source` | Block `source`, default `syscall` |
 | `minimumEngineVersion` | Block `minimum_engine_version`, only when set |
 
@@ -140,7 +140,8 @@ is unfinished it also holds `replaces` and `replaces_name`, the old rule's id an
 
 - **Preflight** — before any write: each target policy exists, has the source's type, and
   is not Sysdig-managed; before a create, the rule name is free on the tenant (Sysdig's own
-  rule names count: *Terminal shell in container* is taken). A disabled policy is a warning
+  rule names count: *Terminal shell in container* is taken), unless the rule of that name
+  carries this rule's marker, which is adopted. A disabled policy is a warning
   (`sysdig_policy_disabled`): the rule joins it, and runs once it is enabled.
 - **Create** — POST the rule, record its id and name, then join its policies.
 - **Update** — GET by id; no PUT when nothing changed; otherwise PUT with the version read,
@@ -161,9 +162,30 @@ is unfinished it also holds `replaces` and `replaces_name`, the old rule's id an
   of its id: then nothing is written (no policy left, no `DELETE`) and the row is `skipped`,
   `already gone from the tenant`. A read or lookup that fails fails the rule, nothing written, and so does a `404` read while the
   lookup still lists the id (the read's path answered, not the rule): the id is kept.
-- **Rule gone on Sysdig (404)** — recreated with a warning (`sysdig_rule_recreated`; the row
-  reads `create`, `reason: recreated: missing on tenant`), or, under disablement, the stale id
-  is forgotten.
+- **Rule gone on Sysdig (404)** — looked up by its marker first and a copy found is adopted;
+  otherwise recreated with a warning (`sysdig_rule_recreated`; the row reads `create`,
+  `reason: recreated: missing on tenant`), or, under disablement, the stale id is forgotten.
+
+### Pull-request staging
+
+From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates rules as well as
+updating them.
+
+- **Marker.** Deploy writes the tag `opentide_uuid:<uuid>` last among a rule's tags on every create
+  and update, also when the block sets `tags`. Do not remove or rewrite it in Sysdig Secure.
+- **Find before create.** A rule with no id in `.opentide/states/deployment/` is looked up by its
+  exact name (`GET /api/secure/rules/groups?name=`, once per tenant and name per run). It is
+  adopted when exactly one custom rule of that name, not a tuning and not bound to another rule,
+  holds the tag as a whole tag in exact case (`sysdig_rule_adopted`, `adopted: true` in `--json`),
+  then handled as a recorded rule. With no rule of the name it is created; a rule of the name that
+  does not qualify is still `sysdig_rule_name_taken`.
+- **Several** rules holding the tag fail the rule (`sysdig_rule_duplicated`): nothing is written
+  until all but one are deleted on the tenant.
+- **A failed lookup** fails the rule (`sysdig_rule_lookup_failed`) and never leads to a create.
+- **Tunings** carry no tag and are never adopted: with no recorded id, a custom tuning of the name
+  that no state binds is `sysdig_rule_name_taken`.
+- **Falco macros and lists are not covered**: they are not adopted, so a pull request's job still
+  refuses to create a new one (`deployment_state_unpersisted`).
 
 Per tenant, the `[[macros]]` and `[[lists]]` entries of `sysdig.toml` (§6) deploy **around** this lifecycle:
 created or updated entries go before any rule write, the rules follow, and removed appends go
@@ -174,7 +196,8 @@ A failed rule is recorded and the run carries on; a refused token (401/403,
 `sysdig_tenant_unauthorized`) or an unreachable tenant (`sysdig_tenant_unreachable`) fails
 every rule on that tenant. Sysdig's own server-side refusal of a rule (`400`) is
 `sysdig_rule_invalid`, with Sysdig's message. A create that got no answer or a `5xx` is never
-sent again (`sysdig_create_unconfirmed`): check the console before the next run. A `429` is
+sent again in that run (`sysdig_create_unconfirmed`): the next run finds the rule by its marker
+and adopts it (a tuning has none: check the console first). A `429` is
 retried at most three times (`sysdig_rate_limited`), and a policy join or leave that does not
 hold after one retry is `sysdig_policy_write_conflict`. Tunings join no policy — the tuned
 rule's membership already applies.

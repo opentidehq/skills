@@ -372,6 +372,17 @@ When SentinelOne content lives in `configurations.sentinel_one`:
 - **What opentide checks.** The block is a STAR rule (`condition.type` `Single Event` or `Correlation`, S1QL queries). `opentide validate` checks its shape, and refuses a `condition.correlation.time_window` or `condition.cool_off` that is not a positive number of minutes (`30m`) or hours (`2h`); `opentide deploy` refuses both, a wrong shape as `compile_failed` naming the field, so run `validate` first. S1QL has no offline parser: check the queries on a tenant with `opentide validate query --platform sentinel_one --live` (without `--live` it exits 2 and names it).
 - Coordinate with `opentide-rule` for placement and `detection-engineering` for lifecycle.
 
+### Pull-request staging
+
+From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates STAR rules as well as updating them.
+
+- **Marker.** Deploy ends every STAR rule's description with the line `opentide: <uuid>`. Do not edit or remove that line in the console: it is compared exactly.
+- **Find before create.** A rule with no id in `.opentide/states/deployment/` is looked up by that line among the site's (or account's) rules (`GET cloud-detection/rules`, one listing per tenant per run). None: created. One: adopted, then updated (or disabled or deleted, as the status says) and its id recorded (`sentinel_one_rule_adopted`, `adopted: true` in `--json`).
+- **Several** rules with the line fail the rule (`sentinel_one_rule_duplicated`): nothing is written until all but one are deleted on the tenant.
+- **A failed listing** fails the rule (`sentinel_one_rule_lookup_failed`) and never leads to a create.
+- **A recorded rule the console no longer holds** is looked up the same way before it is created again.
+- A rule deployed by an earlier release has no marker line until its next update writes one. If such a release left a staging copy with no recorded id, delete it in the console once, or a second copy is created.
+
 ---
 
 ## 11. Quality checklist

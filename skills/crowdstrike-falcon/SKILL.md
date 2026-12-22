@@ -327,6 +327,17 @@ When Falcon content lives in `configurations.crowdstrike` blocks:
 - **Techniques.** `details.tactic` and `details.technique` take one value each and are sent only when set; deploy never inherits them from the objective, because picking one of several techniques would be arbitrary. Set them deliberately.
 - Coordinate with `opentide-rule` for placement and `detection-engineering` for the lifecycle bar.
 
+### Pull-request staging
+
+From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates correlation rules as well as updating them.
+
+- **Marker.** Deploy ends every correlation rule's description with the line `opentide: <uuid>`. Do not edit or remove that line in the Falcon console.
+- **Find before create.** A rule with no id in `.opentide/states/deployment/` is looked up by that line in one listing of the tenant's rules per run (rule ids 100 at a time, then the rules), leaving out ids state binds to other rules. None: created. One: adopted, then updated (or disabled or deleted, as the status says) and its `rule_id` recorded (`crowdstrike_rule_adopted`, `adopted: true` in `--json`).
+- **Several** rules with the line fail the rule (`crowdstrike_rule_duplicated`): nothing is written until all but one are deleted on the tenant.
+- **A failed listing** fails the rule (`crowdstrike_rule_lookup_failed`) and never leads to a create.
+- **A recorded rule the tenant no longer holds** is looked up the same way: an update adopts the rule found or creates it again.
+- A rule deployed by an earlier release has no marker line until its next update writes one. If such a release left a staging copy with no recorded id, delete it in the Falcon console once, or a second copy is created.
+
 ---
 
 ## 13. Quality checklist

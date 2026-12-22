@@ -328,7 +328,8 @@ severe case first.
   parent), `security:attack` unless the block's tags already name a `security:` category,
   `opentide_uuid:<uuid>`, and the tenant's `tags`. `security:` tags are Datadog's rule categories
   and may combine: tag a compliance rule `security:compliance` (add `security:attack` yourself to
-  keep both). `opentide_uuid` is advisory: only the deployment-state shard proves a rule is opentide's.
+  keep both). `opentide_uuid` is the rule's marker: deploy adopts a rule by it when no id is recorded
+  (§7, *Pull-request staging*), so do not copy it onto another rule.
 
 ### Rule forms of 1.2
 
@@ -590,7 +591,8 @@ The lifecycle:
    `{"title", "detail"}`. Each detail is reported at the block field its `target` names
    (`evaluationWindow` reads `detection.window`, `cases[0].condition` reads `cases.0.condition`),
    reasons joined with `; `.
-2. **Create** (no id in `.opentide/states/deployment/`): `POST /security_monitoring/rules`, and the
+2. **Create** (no id in `.opentide/states/deployment/`, and no rule holding the marker: see
+   *Pull-request staging* below): `POST /security_monitoring/rules`, and the
    returned id is recorded in the rule's shard. Commit the shard: the id is how the next run finds
    the rule. A create that gets no answer or a `5xx` may have created it, so deploy lists the
    organisation's custom rules and matches the tag `opentide_uuid:<uuid>`: one match is recorded as
@@ -613,7 +615,8 @@ The lifecycle:
    it.
 4. **Default rules are never touched.** A recorded id whose rule is `isDefault: true` is refused
    before any write (`datadog_rule_default`): remove the id from the shard.
-5. **A recorded rule that is gone** (`404` or `isDeleted`) is created again
+5. **A recorded rule that is gone** (`404` or `isDeleted`) is looked up by its marker and a copy
+   found is adopted; with none it is created again
    (`datadog_rule_recreated`, reported as the action `create`), or forgotten under `DISABLEMENT` or
    `DELETION` (`datadog_rule_missing`; a `DELETION` row is `skipped`, `already gone from the
    tenant`). Datadog's `404` body does not name the rule, so a wrong `api_url` reads the same:
@@ -632,15 +635,26 @@ What `PREVIEW` means on Datadog, and what it does not:
 - **Notification rules still route signals.** They apply whatever a rule's own notifications say.
   Exclude `opentide_strategy:preview` from the organisation's notification rules, or a preview rule
   can page someone.
-- **A CI preview run cannot create rules.** Datadog keeps ids in deployment state, so a CI run other
-  than the production job refuses every create, recreations included
-  (`deployment_state_unpersisted`), unless the pipeline commits the state itself
-  (`--persist-state-externally`). Preview updates rules that already exist; new rules come from the
-  production job or a deploy run outside CI.
 - **Learning may restart on promotion.** Datadog's docs say a modified rule's learning period
   restarts at day 0. Promotion from `PREVIEW` changes notifications and tags; whether a change to
   only those restarts a `new_value` or `impossible_travel` rule's learning is **(unverified)**.
   Plan the promotion of those methods knowing the baseline may start again as the rule goes live.
+
+### Pull-request staging
+
+From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates rules as well as
+updating them.
+
+- **Marker.** The tag `opentide_uuid:<uuid>`, matched as a whole tag, trimmed, in exact case. Do not
+  remove or rewrite it in Datadog.
+- **Find before create.** A rule with no recorded id is looked up by that tag among the
+  organisation's custom rules (`GET /api/v2/security_monitoring/rules`, every page of 100, one
+  listing per tenant per run). None: created. One: adopted, then updated (or disabled or deleted,
+  as the status says) and its id recorded (`datadog_rule_adopted`, `adopted: true` in `--json`).
+- **Several** rules with the tag fail the rule (`datadog_rule_duplicated`): nothing is written until
+  all but one are deleted on the tenant.
+- **A failed listing**, or one short of the total Datadog counts, fails the rule
+  (`datadog_rule_lookup_failed`) and never leads to a create.
 
 Taking over existing rules:
 
@@ -648,7 +662,8 @@ Taking over existing rules:
   it from Terraform's state before opentide takes it over.
 - **Adopting a rule made in Datadog.** Write its block, then record its id under
   `platforms.datadog.<tenant>` in `.opentide/states/deployment/<uuid>.json` and commit it before the
-  first deploy. Deploy never adopts by name. A default rule cannot be adopted. An older anomaly rule
+  first deploy, or add the tag `opentide_uuid:<uuid>` to it in Datadog. Deploy never adopts by name.
+  A default rule cannot be adopted. An older anomaly rule
   may hold a `3600` or `300` window: the block still writes none (or `30m`), and the compare ignores
   the stored one.
 - **Rule ids** are stored as Datadog returns them; Datadog documents no format, so none is enforced.
@@ -762,11 +777,11 @@ the hunt in `response.procedure.searches` lands on the signal's entity.
 | `new_value` without `forget_after`, or shorter than `learning` | Set it, at least `learning`: there is no default |
 | Spaced tags or a trailing colon (`team identity`, `env:`) | `team:identity`; upper case is fine |
 | Relying on `PREVIEW` to keep quiet | Exclude `opentide_strategy:preview` from notification rules |
-| Expecting a CI preview run to create a new rule | The production job creates; preview updates |
+| Copying a rule in Datadog with its `opentide_uuid` tag | Remove the tag from the copy: two rules with it fail `datadog_rule_duplicated` |
 | Recording a default rule's id to "manage" it | Not possible; write a rule of your own |
 | The same rule in Terraform and opentide | One owner: remove it from Terraform's state |
-| Deploying again after `datadog_create_unconfirmed` or `datadog_rule_duplicated` without looking | Find the rules tagged `opentide_uuid:<uuid>` in the console; delete the extras, and record the one kept in the shard |
-| `.opentide/states/deployment/` not committed | Commit it; deploy never adopts by name |
+| Deploying again after `datadog_rule_duplicated` without looking | Find the rules tagged `opentide_uuid:<uuid>` in the console and delete all but one: the next run adopts it |
+| `.opentide/states/deployment/` not committed | Commit it; deploy never adopts by name, and updates go by the recorded id |
 | Treating a `--live` pass as proof a rule fires | Fix every offline warning too: Datadog accepts forms that never match |
 
 ---
