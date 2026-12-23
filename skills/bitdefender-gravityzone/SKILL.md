@@ -190,6 +190,7 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates ru
 - **Find before create.** A rule with no recorded id is looked up by that tag in the company's custom rules (`getCustomRulesList`, every page, once per tenant per run). None: created. One: adopted, then updated (or disabled or deleted, as the status says) and its id recorded (`bitdefender_rule_adopted`, `adopted: true` in `--json`).
 - **Several** rules with the tag fail the rule (`bitdefender_rule_duplicated`): nothing is written until all but one are deleted on the tenant.
 - **A failed listing** fails the rule (`bitdefender_rule_lookup_failed`) and never leads to a create: a page GravityZone refuses or that does not read, a listing past 500 pages, or one that ends short of the `total` the console reports.
+- **Closed unmerged.** `opentide deploy retire-staging` deletes the staging copy of a pull request closed without merging, from the pull request's inflight id record, after reading the rule by its id and checking it carries the marker: a copy without the marker is left, and one the tenant no longer holds counts as deleted.
 
 ---
 

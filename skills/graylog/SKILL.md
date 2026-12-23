@@ -331,6 +331,10 @@ definitions as well as updating them.
 - **A failed listing**, including one short of its `total` or over 50 pages
   (5,000 definitions), fails the rule (`graylog_rule_lookup_failed`) and never
   leads to a create.
+- **Closed unmerged.** `opentide deploy retire-staging` deletes the staging copy of a pull request
+  closed without merging, from the pull request's inflight id record, after reading the rule by its
+  id and checking it carries the marker: a copy without the marker is left, and one the tenant no
+  longer holds counts as deleted.
 - A definition written before this behaviour on 6.3, 7.0 or 7.1 has no marker
   line: it is found only by its recorded id until its next update adds one.
 

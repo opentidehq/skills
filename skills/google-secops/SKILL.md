@@ -309,6 +309,10 @@ rules as well as updating them.
   are archived or deleted on the instance.
 - **A failed listing** fails the rule (`google_secops_rule_lookup_failed`) and
   never leads to a create.
+- **Closed unmerged.** `opentide deploy retire-staging` deletes the staging copy of a pull request
+  closed without merging, from the pull request's inflight id record, after reading the rule by its
+  id and checking it carries the marker: a copy without the marker is left, and one the tenant no
+  longer holds counts as deleted.
 
 ### DELETION semantics
 

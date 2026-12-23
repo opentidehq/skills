@@ -182,10 +182,15 @@ updating them.
 - **Several** rules holding the tag fail the rule (`sysdig_rule_duplicated`): nothing is written
   until all but one are deleted on the tenant.
 - **A failed lookup** fails the rule (`sysdig_rule_lookup_failed`) and never leads to a create.
+- **Closed unmerged.** `opentide deploy retire-staging` deletes the staging copy of a pull request
+  closed without merging, from the pull request's inflight id record, after reading the rule by its
+  id and checking it carries the marker: a copy without the marker is left, and one the tenant no
+  longer holds counts as deleted.
 - **Tunings** carry no tag and are never adopted: with no recorded id, a custom tuning of the name
   that no state binds is `sysdig_rule_name_taken`.
-- **Falco macros and lists are not covered**: they are not adopted, so a pull request's job still
-  refuses to create a new one (`deployment_state_unpersisted`).
+- **Falco macros and lists are not covered yet**: they are not adopted by name, so a pull
+  request's job still refuses to create a new one (`deployment_state_unpersisted`) until
+  opentidehq/opentide#4383 lands. Updates of entries already recorded still run.
 
 Per tenant, the `[[macros]]` and `[[lists]]` entries of `sysdig.toml` (§6) deploy **around** this lifecycle:
 created or updated entries go before any rule write, the rules follow, and removed appends go

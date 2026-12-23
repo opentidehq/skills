@@ -280,6 +280,7 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates ru
 - **Find before create.** A rule with no recorded id is looked up in the unfiltered `GET /correlation-rules/v2/rules` (one listing per tenant per run). None: the name check and create follow. One: adopted, with no name check, then updated (or disabled or deleted, as the status says) and its id recorded (`exabeam_rule_adopted`, `adopted: true` in `--json`).
 - **Several** rules with the marker fail the rule (`exabeam_rule_duplicated`): nothing is written until all but one are deleted on the tenant.
 - **A failed lookup** fails the rule (`exabeam_rule_lookup_failed`) and never leads to a create. This includes a listing with rules but no `description`, with a paging member, or whose `total` or `count` differs from the rules it lists.
+- **Closed unmerged.** `opentide deploy retire-staging` deletes the staging copy of a pull request closed without merging, from the pull request's inflight id record, after reading the rule by its id and checking it carries the marker: a copy without the marker is left, and one the tenant no longer holds counts as deleted.
 
 ---
 

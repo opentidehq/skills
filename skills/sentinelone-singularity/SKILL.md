@@ -461,6 +461,7 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates ST
 - **Find before create.** A rule with no id in `.opentide/states/deployment/` is looked up by that line among the site's (or account's) rules (`GET cloud-detection/rules`, one listing per tenant per run). None: created. One: adopted, then updated (or disabled or deleted, as the status says) and its id recorded (`sentinel_one_rule_adopted`, `adopted: true` in `--json`).
 - **Several** rules with the line fail the rule (`sentinel_one_rule_duplicated`): nothing is written until all but one are deleted on the tenant.
 - **A failed listing** fails the rule (`sentinel_one_rule_lookup_failed`) and never leads to a create.
+- **Closed unmerged.** `opentide deploy retire-staging` deletes the staging copy of a pull request closed without merging, from the pull request's inflight id record, after reading the rule by its id and checking it carries the marker: a copy without the marker is left, and one the tenant no longer holds counts as deleted.
 - **A recorded rule the console no longer holds** is looked up the same way before it is created again.
 - A rule deployed by an earlier release has no marker line until its next update writes one. If such a release left a staging copy with no recorded id, delete it in the console once, or a second copy is created.
 
