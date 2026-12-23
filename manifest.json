@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-12-22T08:06:59Z",
+  "generated_at": "2026-12-23T03:41:17Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -157,7 +157,7 @@
     {
       "slug": "sentinelone-singularity",
       "name": "sentinelone-singularity",
-      "description": "SentinelOne Singularity detection engineering — explicit distinction from Microsoft Sentinel, surface map across STAR Custom Logic (sensor-side behavioural rules), Deep Visibility (DVQL), Singularity Data Lake / PowerQuery (SDL alert configuration, scheduled queries, geo/math functions), exclusions and policies, Storyline ID-based correlation, AI Engine policy modes (detect / protect), SIEM ingestion patterns, and entity alignment for cross-platform correlation. Distilled from Sentinel-One/ai-siem community detection library. Use for sentinel_one-keyed configurations in opentide detection rules — never confuse with microsoft-sentinel."
+      "description": "SentinelOne Singularity detection engineering — explicit distinction from Microsoft Sentinel, surface map across STAR Custom Logic (rule bodies are S1QL 2.0, checked offline by opentide), Deep Visibility (DVQL, S1QL 1.0, never a rule body), Singularity Data Lake / PowerQuery (hunts, opentide query, SDL alert configuration, scheduled queries, geo/math functions), exclusions and policies, Storyline ID-based correlation, AI Engine policy modes (detect / protect), SIEM ingestion patterns, and entity alignment for cross-platform correlation. Distilled from Sentinel-One/ai-siem community detection library. Use for sentinel_one-keyed configurations in opentide detection rules — never confuse with microsoft-sentinel."
     },
     {
       "slug": "splunk-spl-processing",

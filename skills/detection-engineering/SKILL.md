@@ -161,7 +161,7 @@ FILTER OUT (account IN ["svc_monitoring", "svc_backup"])
 // --- END ENVIRONMENT FILTERS ---
 ```
 
-> For platform-specific filter syntax (`where not(...)` in KQL, `NOT` in SPL, exclusion predicates in FQL/DVQL), see the relevant language/platform skill.
+> For platform-specific filter syntax (`where not(...)` in KQL, `NOT` in SPL, exclusion predicates in FQL/S1QL), see the relevant language/platform skill.
 
 ### Step 4 — Test with the frequency lookback
 
