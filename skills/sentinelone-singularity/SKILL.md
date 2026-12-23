@@ -199,7 +199,7 @@ This returns the entire causal chain — all processes, files, network connectio
 
 The SDL surface exposes a Scalyr-derived analytics engine via PowerQuery. Multi-source ingestion (cloud, identity, network, third-party logs).
 
-PowerQuery is the language of an opentide **hunt** (`response.procedure.searches[]` with `system: sentinel_one`) and of `opentide query --platform sentinel_one`. Its initial filter is S1QL 2.0 and `| command` stages follow; a STAR rule body is the filter alone. From opentide 1.5.0, `opentide validate` checks a hunt offline as the pipeline it is (the `search` profile, `s1ql_*` codes), so run it before proposing one. `opentide validate query` and a `.s1ql` file read a **rule body**, where a pipe is `s1ql_pipe_in_rule`: they do not check a hunt.
+PowerQuery is the language of an opentide **hunt** (`response.procedure.searches[]` with `system: sentinel_one`) and of `opentide query --platform sentinel_one`. Its initial filter is S1QL 2.0 and `| command` stages follow; a STAR rule body is the filter alone. From opentide 1.5.0, `opentide validate` checks a hunt offline as the pipeline it is (the `search` profile, `s1ql_*` codes), and so does `opentide validate query --platform sentinel_one`: run one before proposing a hunt. A `.s1ql` file is always a **rule body**, where a pipe is `s1ql_pipe_in_rule`.
 
 ### PowerQuery essentials
 
