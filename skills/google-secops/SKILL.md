@@ -1,5 +1,6 @@
 ---
 name: google-secops
+license: EUPL-1.2
 description: Google Security Operations (Google SecOps, formerly Chronicle) detection engineering in YARA-L 2.0 — UDM events and the entity graph, single-event versus multi-event rules, match windows, outcome and risk score, condition counting, reference lists and data tables, curated detections versus custom rules, run frequency and retrohunts, UDM search. Covers YARA-L idioms and pitfalls, how opentide assembles a rule from the sections of a configurations.google_secops block plus derived meta, the Chronicle API v1 deploy flow and its ru_ rule id in deployment state, DELETION archive versus delete, what the offline engine and --live verifyRuleText each catch, opentide query through udmSearch, and UDM principal/target/src alignment with other platforms. Use when authoring or reviewing google_secops configurations or google_secops hunts in opentide detection rules, or translating a detection from KQL, SPL or CQL into YARA-L.
 ---
 

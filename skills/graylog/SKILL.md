@@ -1,5 +1,6 @@
 ---
 name: graylog
+license: EUPL-1.2
 description: "Graylog detection engineering for opentide — event definitions of the Filter & Aggregation type (streams, search query, aggregation condition, group-by, search window and interval, event fields and key, notifications), the Lucene-based Graylog search dialect and its traps (analysed versus keyword fields, case sensitivity and the lower-cased-copy pipeline pattern, leading wildcards, Lucene regex limits, backslash escaping, _exists_, open ranges), Graylog Information Model field naming, how opentide builds each request for Graylog 6.3 to 7.2 and checks the query with /api/search/validate before every save, opentide query, anti-patterns and an authoring checklist. Resolves block structure from the installed engine. Use when authoring or reviewing configurations.graylog blocks of detection rules, Graylog search queries, or Graylog event definitions."
 ---
 

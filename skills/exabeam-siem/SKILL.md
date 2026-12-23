@@ -1,5 +1,6 @@
 ---
 name: exabeam-siem
+license: EUPL-1.2
 description: >-
   Exabeam New-Scale SIEM detection engineering for opentide: correlation rules as configurations.exabeam
   blocks (sequences, any-match and threshold conditions, group-by, correlation windows, suppression,

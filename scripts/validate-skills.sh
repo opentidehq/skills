@@ -92,6 +92,14 @@ for path in paths:
     elif len(description) > 1024:
         errors.append(f"{where}: description too long ({len(description)} > 1024)")
 
+    if not data.get("license"):
+        errors.append(f"{where}: missing license")
+
+    # Awesome Copilot's intake counts the final newline as a line and refuses more than 500.
+    lines = text.count("\n") + 1
+    if lines > 500:
+        errors.append(f"{where}: {lines} lines, over 500; move detail to references/")
+
 # CoreTide-era identifiers. `opentide setup skills` installs catalogue skills into
 # detection repositories, and these taught agents a layout and schema tags opentide
 # no longer reads (opentidehq/opentide#405). Its own e2e test checks the installed

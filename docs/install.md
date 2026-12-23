@@ -24,7 +24,13 @@ cp AGENTS.md .
 
 `npx skills add` is also the listing path for the [skills.sh leaderboard](https://skills.sh/opentidehq/skills). The repository page groups come from [`skills.sh.json`](../skills.sh.json) on the default branch, refreshed when the CLI installs from this repo.
 
-GitHub skill search (`gh skill search`) uses the repository topic `agent-skills`. Add that topic, or run `gh skill publish`, so this repository is included there as well.
+With the GitHub CLI (2.90 or later), find and install the same skills:
+
+```bash
+gh skill search opentide --owner opentidehq
+gh skill install opentidehq/skills --all               # every skill
+gh skill install opentidehq/skills sysdig-secure       # one skill
+```
 
 ## Agent Plugins
 
@@ -54,7 +60,7 @@ Manifest: [`.cursor-plugin/plugin.json`](../.cursor-plugin/plugin.json) → `"sk
 
 Marketplace: [`.cursor-plugin/marketplace.json`](../.cursor-plugin/marketplace.json)
 
-The public Cursor Marketplace listing is a separate submission at [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish).
+The plugin is not in the public Cursor Marketplace yet ([publishing.md](publishing.md)).
 
 ## Claude Code
 
@@ -67,7 +73,9 @@ Manifest: [`.claude-plugin/plugin.json`](../.claude-plugin/plugin.json)
 
 Skills are namespaced: `/opentide:<skill-name>`
 
-Check the package with `claude plugin validate .` before a community catalogue submission at [platform.claude.com/plugins/submit](https://platform.claude.com/plugins/submit).
+This is the repository's own marketplace. The plugin is not in Anthropic's plugin directory yet ([publishing.md](publishing.md)).
+
+The plugin's MCP server is local (stdio). Claude Code and Cowork sessions on your computer start it; chat on claude.ai, Claude Desktop and mobile do not load a plugin's local MCP servers.
 
 ## GitHub Copilot (VS Code / CLI)
 
@@ -80,7 +88,7 @@ copilot plugin marketplace add opentidehq/skills
 copilot plugin install opentide@opentide
 ```
 
-Copilot CLI reads the root [`plugin.json`](../plugin.json) and discovers `skills/` from it — no harness-specific manifest is needed. It reads the marketplace at [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json). A listing in the default Awesome Copilot marketplace is an [External plugin submission issue](https://github.com/github/awesome-copilot/issues/new?template=external-plugin.yml) against [github/awesome-copilot](https://github.com/github/awesome-copilot), which requires an immutable release tag or commit SHA. Pull requests editing `plugins/external.json` directly are rejected.
+Copilot CLI reads the root [`plugin.json`](../plugin.json) and discovers `skills/` from it — no harness-specific manifest is needed. It reads the marketplace at [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json). The plugin is not in the default Awesome Copilot marketplace yet ([publishing.md](publishing.md)).
 
 ## OpenAI Codex
 
@@ -96,7 +104,13 @@ Repo marketplace: [`.agents/plugins/marketplace.json`](../.agents/plugins/market
 
 Manifest: [`.codex-plugin/plugin.json`](../.codex-plugin/plugin.json)
 
-The shared ChatGPT and Codex public directory uses the submission flow in the [Codex plugins documentation](https://developers.openai.com/codex/plugins).
+Outside this repository, add the marketplace by its GitHub name, then install from `/plugins`:
+
+```bash
+codex plugin marketplace add opentidehq/skills
+```
+
+The git marketplace is the way to get the skills with the opentide MCP server. The public ChatGPT and Codex directory takes local MCP servers only from partners OpenAI has approved, so a listing there would carry the skills alone ([publishing.md](publishing.md)).
 
 ## Kiro
 
@@ -104,11 +118,11 @@ Kiro has two complementary mechanisms — both supported from this repo without 
 
 ### Kiro Power (recommended)
 
-A **Knowledge Base Power** activates on detection-engineering keywords and routes workflows via `steering/` files that point at canonical `skills/`.
+The power is this repository's Agent Plugin: Kiro reads [`plugin.json`](../plugin.json) (its `keywords` activate the power), `skills/` and `mcp.json`. `POWER.md` and `steering/` remain for the older format. It activates on detection-engineering keywords and routes workflows via `steering/` files that point at canonical `skills/`.
 
 1. Kiro IDE → **Powers** panel (👻⚡) → **Add Custom Power**
 2. **Import power from GitHub** → `https://github.com/opentidehq/skills`
-3. Requires `POWER.md` at the repository root (included)
+3. Install `opentide` first (`pip install opentide`), so Kiro can start the MCP server
 
 Docs: [Create powers](https://kiro.dev/docs/powers/create/) · [Install powers](https://kiro.dev/docs/powers/installation/)
 

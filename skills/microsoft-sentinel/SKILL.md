@@ -1,5 +1,6 @@
 ---
 name: microsoft-sentinel
+license: EUPL-1.2
 description: Microsoft Sentinel (Azure Log Analytics) hunting, analytic-rule, and detection authoring guidance — table-domain decision matrix, identity/cloud workload schemas (SigninLogs, AuditLogs, AzureActivity, OfficeActivity, CommonSecurityLog), TimeGenerated discipline, ResultType code patterns, NRT vs scheduled rule constraints (and the schedule bounds and query-shape rules opentide validate enforces - sentinel_frequency, sentinel_lookback, kql_rule_search_star, kql_rule_union_star, kql_rule_too_long, kql_function_unavailable), watchlists, ASIM caveats, materialise+arg_max+coalesce TI patterns, row_window_session sessionisation, BehaviorAnalytics/IdentityInfo enrichment. Always pair with kusto-query-language for language-level optimisation. Use for configurations.sentinel blocks in opentide detection rules and Sentinel-first hypotheses.
 ---
 

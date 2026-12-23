@@ -1,5 +1,6 @@
 ---
 name: elastic-security
+license: EUPL-1.2
 description: "Elastic Security detection engineering for opentide's `elastic` platform (`configurations.elastic`, `platform::elastic::1.0`): choosing a rule type (custom query in Kibana KQL or Lucene, EQL including sequences, ES|QL, threshold, new terms, indicator match, machine learning), the idioms and pitfalls of each query language, ECS field discipline, index patterns and data views, interval and look-back scheduling against ingestion delay, alert suppression, exceptions, severity and risk overrides, ATT&CK mapping, and how opentide compiles, deploys, validates (offline engine and `--live` rule preview) and runs `opentide query`. Resolves block structure from the engine instead of pinning fields. Use when authoring, reviewing or tuning Elastic-keyed detection rules, or translating a hunt into a Kibana detection rule."
 ---
 

@@ -1,5 +1,6 @@
 ---
 name: bitdefender-gravityzone
+license: EUPL-1.2
 description: "Bitdefender GravityZone (EDR/XDR) custom detection rule authoring for opentide's configurations.bitdefender block — the two rule kinds (Basic criteria on a detection target, or a YARA signature), how criteria are written (is / contains / any, wildcards, short registry hives, EDR versus XDR sensors, pairing rules) and checked by opentide validate against the engine's criteria catalogue, YARA under the engine's bitdefender profile (ASCII only, 30,000 characters, confirmed modules), automatic actions, severity, endpoint-tag and company targeting, and how deploy works over the Incidents API (whole-payload updates, the 24-hex rule id in deployment state, exclusion rules never touched). States plainly that there is no live validation and no opentide query. Use when writing, reviewing or deploying a bitdefender block in an opentide detection rule."
 ---
 
