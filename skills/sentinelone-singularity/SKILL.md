@@ -199,27 +199,34 @@ This returns the entire causal chain — all processes, files, network connectio
 
 The SDL surface exposes a Scalyr-derived analytics engine via PowerQuery. Multi-source ingestion (cloud, identity, network, third-party logs).
 
-PowerQuery is the language of an opentide **hunt** (`response.procedure.searches[]` with `system: sentinel_one`) and of `opentide query --platform sentinel_one`. Its initial filter is S1QL 2.0 and `| command` stages follow; a STAR rule body is the filter alone. opentide has **no offline PowerQuery engine**: a hunt is not checked by `opentide validate` and must not be reported as checked.
+PowerQuery is the language of an opentide **hunt** (`response.procedure.searches[]` with `system: sentinel_one`) and of `opentide query --platform sentinel_one`. Its initial filter is S1QL 2.0 and `| command` stages follow; a STAR rule body is the filter alone. From opentide 1.5.0, `opentide validate` checks a hunt offline as the pipeline it is (the `search` profile, `s1ql_*` codes), so run it before proposing one. `opentide validate query` and a `.s1ql` file read a **rule body**, where a pipe is `s1ql_pipe_in_rule`: they do not check a hunt.
 
 ### PowerQuery essentials
 
 ```
-$source != "" agentName == "S1Agent" message contains "powershell.exe"
-| parse "User: $user$"
-| let domain = split(user, "\\")[0]
-| group count() by domain
-| sort -count
+dataSource.name = 'S1Agent' message contains 'User: '
+| parse "User: $user$" from message
+| let domain = array_get(split(user, "\\\\"), 0)
+| group logons = count() by domain
+| sort -logons
 ```
 
 | PowerQuery construct | Notes |
 |---|---|
-| Filter syntax | Field equality / contains / regex with implicit `AND` between predicates |
-| `| parse` | Extract fields via inline pattern |
-| `| let` | Computed field |
-| `| filter` | Post-parse filtering |
-| `| group X by Y` | Aggregation |
-| `| transaction` | Group sequential events into transactions |
-| `| join` | Cross-stream joins |
+| Initial filter | A rule body's language, before the first `\|`; it may be empty |
+| `\| filter` | Keeps the rows an expression holds for |
+| `\| parse "…$name$…" from field` | Extracts fields from text |
+| `\| let name = value` | Computed field; a name is defined once per pipeline |
+| `\| group name = count() by key` | Aggregation; later stages see only its columns |
+| `\| columns a, b` | Projection; `columns *` is refused |
+| `\| sort -name` | `-` sorts downwards; `desc` is refused |
+| `\| limit 20` | The first rows; there is no `head` |
+| `\| join a = (…), b = (…) on key` | Must be the first command, with no filter before it; `union` too |
+| `\| lookup column from table by key = field` | Adds columns from a saved table |
+| `\| compare`, `\| transpose` | Must be the last command |
+
+SentinelOne refuses more than an unknown command: the forms, their `s1ql_*` codes and what to write instead are in
+[references/PowerQuery-Functions.md](references/PowerQuery-Functions.md#what-sentinelone-refuses).
 
 PowerQuery's pipeline shape is closer to SPL than KQL — work flows top-down through commands. Filtering as early as possible against indexed fields remains the dominant performance rule.
 
@@ -227,27 +234,27 @@ PowerQuery's pipeline shape is closer to SPL than KQL — work flows top-down th
 
 **Brute-force detection (authentication failures):**
 ```
-$source != "" event.type == "authentication" event.outcome == "failure"
-| group count() as fail_count by user.name, source.ip
+event.type = 'Login' event.login.loginIsSuccessful = false
+| group fail_count = count() by event.login.userName, endpoint.name
 | filter fail_count > 50
 | sort -fail_count
 ```
 
 **Beaconing detection (connection interval consistency):**
 ```
-$source != "" event.type == "network_connection" network.direction == "outgoing"
-| group count() as conn_count, min(timestamp) as first, max(timestamp) as last
+event.type = 'IP Connect' event.network.direction = 'OUTGOING'
+| group conn_count = count(), first_seen = min(timestamp), last_seen = max(timestamp)
     by endpoint.name, dst.ip.address
 | filter conn_count > 20
-| let avg_interval = (last - first) / (conn_count - 1)
+| let avg_interval = (last_seen - first_seen) / (conn_count - 1)
 | sort -conn_count
 ```
 
 **Rare process per endpoint (anomaly):**
 ```
-$source != "" event.type == "process_creation"
-| group count() as exec_count, countDistinct(endpoint.name) as host_count
-    by process.name
+event.type = 'Process Creation'
+| group exec_count = count(), host_count = estimate_distinct(endpoint.name)
+    by tgt.process.name
 | filter host_count <= 3
 | sort host_count
 ```
