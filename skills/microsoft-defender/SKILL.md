@@ -445,8 +445,10 @@ code; the full table is in [references/Validation-Codes.md](references/Validatio
   and overwrites a change made in the portal. It never touches rules under other ids.
 - `microsoft_defender_rule_conflict`: another rule holds the display name or alert title. **Delete**
   it in the portal, or rename both; disabling it does not free the names.
-- `opentide deploy retire-staging` does not delete this platform's staging copies yet
-  (opentidehq/opentide#4434): delete the copy of a pull request closed without merging by hand.
+- **Closed unmerged:** `opentide deploy retire-staging` deletes the staging copy of a pull request
+  closed without merging, from its inflight id record, with one `DELETE` of `opentide-<uuid>`,
+  opentide's own id namespace, and no read first (any other id is left). Only Graph's own not-found
+  counts as deleted.
 
 Read [references/Deployment.md](references/Deployment.md) for the calls per status strategy, the dry
 run, pull-request staging, and the tenant's sign-in options and permissions.
