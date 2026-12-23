@@ -7,6 +7,7 @@ Lookup tables for `../SKILL.md` sections 4 and 5; section numbers below (§) are
 | Falco rule field | In the opentide block |
 |---|---|
 | `rule` (name) | `name`, else the detection rule's `name`; a tuning names the tuned rule in `append_to_rule` |
+| `desc` | No key: the detection rule's `description` |
 | `condition` | `condition`; required for a new rule. A tuning's starts with `and` (or `or`) |
 | `output` | `output`; Falco `%field` placeholders. Not allowed in a tuning |
 | `priority` | `priority`: EMERGENCY, ALERT, CRITICAL, ERROR, WARNING, NOTICE, INFORMATIONAL (or INFO), DEBUG; derived from `response.alert_severity` when unset |
@@ -14,6 +15,9 @@ Lookup tables for `../SKILL.md` sections 4 and 5; section numbers below (§) are
 | `tags` | `tags`; opentide adds the ATT&CK, tactic, maturity and marker tags (`../SKILL.md` section 3) |
 | `exceptions` | `exceptions`: `name`, `fields`, `comps`, `values` (`../SKILL.md` section 7) |
 | `required_engine_version` | `minimum_engine_version` |
+
+A tuning takes no `output`, `priority`, `source`, `policies` or `name` (`sysdig_tuning_keys`): it
+inherits the tuned rule's. It is sent without tags.
 
 Falco's `override` key is not a key of the block. `append_to_rule` with a condition, exceptions or
 both is the only way to change an existing rule; to replace one, write a new rule.

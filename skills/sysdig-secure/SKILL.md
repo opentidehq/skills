@@ -169,10 +169,11 @@ is unfinished it also holds `replaces` and `replaces_name`, the old rule's id an
 
 ### Pull-request staging
 
-A pull request's `PREVIEW` job creates rules as well as updating them. Deploy writes the tag
+From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates rules as well as
+updating them. Deploy writes the tag
 `opentide_uuid:<uuid>` on every rule that is not a tuning, and finds a rule an earlier run created by
 its exact name and that tag: do not remove or rewrite it in Sysdig Secure. Tunings are never adopted,
-and Falco macros and lists are not covered yet. See
+and a pull request's job still refuses to create a new Falco macro or list. See
 [references/Pull-Request-Staging.md](references/Pull-Request-Staging.md).
 
 Per tenant, the `[[macros]]` and `[[lists]]` entries of `sysdig.toml` (§6) deploy **around** this lifecycle:

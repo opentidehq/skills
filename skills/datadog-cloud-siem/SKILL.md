@@ -255,7 +255,7 @@ Most still validate under 1.1. The exceptions are listed in
 A condition compares query counts: `failed > 3`, `exits > enters`, `failed > 10 && success > 0`,
 `failed > 4 THEN success > 0`. The rules that catch people out, each `datadog_condition` unless noted:
 
-- The query name comes first, and every query of the block is used in some condition.
+- The query name comes first. When the block has any condition, every query is used in one.
 - `THEN` (upper case, at most once, outside parentheses) orders two conditions within the window.
 - Never mix `&&` and `||` in one group without parentheses (`datadog_condition_mixed`, a warning).
 - `=`, `!=`, `!`, `and` and `or` are refused: `&&` and `||` belong here, `AND` and `OR` in queries.
@@ -368,8 +368,8 @@ What `PREVIEW` means on Datadog, and what it does not:
 
 ### Pull-request staging
 
-A pull request's `PREVIEW` job creates rules as well as updating them, and finds a rule an earlier
-run created by the tag `opentide_uuid:<uuid>`: do not remove or rewrite it in Datadog. Several rules
+From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates rules as well as
+updating them, and finds a rule an earlier run created by the tag `opentide_uuid:<uuid>`: do not remove or rewrite it in Datadog. Several rules
 holding the tag, or a failed lookup, fail the rule and write nothing. See
 [references/Deployment.md](references/Deployment.md#pull-request-staging).
 

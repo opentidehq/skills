@@ -1,6 +1,6 @@
 # Publishing the plugin
 
-What each catalogue asks for, checked against its own documentation on 23 December 2026. Every submission needs the maintainer's account. Submit a release tag that has passed the checks below.
+What each catalogue asks for, checked against its own documentation on 23 December 2026. Every submission needs the maintainer's account. Submit only after a release has passed the checks below.
 
 ## Before any submission
 
@@ -33,11 +33,11 @@ Then cut the release: bump `version` in every manifest, merge, and run `gh skill
 [Guide](https://claude.com/docs/plugins/submit) · [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist)
 
 1. Sign in with a paid Claude plan (on Team and Enterprise, as an Owner) and connect a GitHub account that can push to this repository.
-2. Open [claude.ai/directory/manage](https://claude.ai/directory/manage) → **Submit new** → **Plugin bundle**. Repository `opentidehq/skills`, no plugin path, default branch. Select **Validate**.
+2. Open [claude.ai/directory/manage](https://claude.ai/directory/manage) → **Submit new** → **Plugin bundle**. Repository `opentidehq/skills`, no plugin path. Leave the branch empty to follow `main`, so that later versions are picked up without a new submission. Select **Validate**.
 3. Answer the data handling questions from the [Privacy section](../README.md#privacy): the plugin itself collects and sends nothing.
 4. Submit for review, and select **Publish** once the version passes.
 
-Expect a reviewer hold, which is not a rejection: the MCP server runs `opentide` from `PATH`, which the validator cannot read. An unpinned `uvx opentide` would be blocked.
+Expect a reviewer hold, which is not a rejection: the MCP server runs `opentide` from `PATH`, which the validator cannot read, and the README shows bundled images with HTML tags. An unpinned `uvx opentide` would be blocked.
 
 A submission made earlier through the Claude Console form blocks this one until it is withdrawn at [platform.claude.com/plugins/submissions](https://platform.claude.com/plugins/submissions).
 
@@ -59,11 +59,13 @@ A plugin with a local MCP server needs OpenAI to allowlist the organisation firs
 2. In the OpenAI Platform organisation, complete individual or business verification. An organisation owner, or a member with **Apps Management Write**, submits.
 3. Open [platform.openai.com/plugins](https://platform.openai.com/plugins) → **Upload new or existing plugin**, choose the ZIP, clear any findings, and submit for review.
 
+The skills tell the agent to run the `opentide` command, but most of their guidance works without it, so the package does not set OpenAI's `requires_local_executor` flag, which would limit it to the desktop app. Set it in `plugin.json` under `extensions."com.openai"` if the review asks.
+
 An MCP server cannot be added later to a plugin listed with skills only. If a hosted opentide server is planned, wait for it.
 
 ## Kiro registry
 
-GitHub import works without a listing. To be listed, fill in the form at [kiro.dev/registry/submit](https://kiro.dev/registry/submit/?type=power): resource type **Power**, your name and email, the use case "Detection engineering as code", the repository URL and the logo. Kiro gets in touch if it is a fit.
+GitHub import works without a listing. To be listed, fill in the form at [kiro.dev/registry/submit](https://kiro.dev/registry/submit/?type=power): resource type **Power**, your name and email, the use case "Detection engineering as code", the repository URL, the logo, and the description above. Organization is optional (`opentidehq`). If the form asks for an MCP server config, paste [`mcp.json`](../mcp.json). Kiro gets in touch if it is a fit.
 
 ## GitHub skill search
 

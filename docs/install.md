@@ -118,7 +118,7 @@ Kiro has two complementary mechanisms — both supported from this repo without 
 
 ### Kiro Power (recommended)
 
-The power is this repository's Agent Plugin: Kiro reads [`plugin.json`](../plugin.json) (its `keywords` activate the power), `skills/` and `mcp.json`. `POWER.md` and `steering/` remain for the older format. It activates on detection-engineering keywords and routes workflows via `steering/` files that point at canonical `skills/`.
+The power is this repository's Agent Plugin: Kiro reads [`plugin.json`](../plugin.json) (its `keywords` activate the power), `skills/` and `mcp.json`. `POWER.md` and `steering/` serve the older format, where `steering/` files route workflows to the same `skills/`.
 
 1. Kiro IDE → **Powers** panel (👻⚡) → **Add Custom Power**
 2. **Import power from GitHub** → `https://github.com/opentidehq/skills`

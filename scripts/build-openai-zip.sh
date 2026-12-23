@@ -9,9 +9,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REF="${1:-HEAD}"
 VERSION="$(git -C "${ROOT}" show "${REF}:plugin.json" | python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
-OUT="${2:-${PWD}/opentide-openai-${VERSION}.zip}"
+OUT="${2:-opentide-openai-${VERSION}.zip}"
+[[ "${OUT}" == /* ]] || OUT="${PWD}/${OUT}"
 
-git -C "${ROOT}" archive --format=zip --output="$(realpath -m "${OUT}")" "${REF}" \
+git -C "${ROOT}" archive --format=zip --output="${OUT}" "${REF}" \
   plugin.json assets skills LICENSE README.md
 
 echo "wrote ${OUT}"

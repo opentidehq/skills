@@ -428,13 +428,17 @@ A complete rule block, with its query, is in
 
 ### Validation codes
 
-Advisories (no entities, a weak impacted-asset identifier, an entity column of the wrong type) are
-warnings; every other block fault is an error, including a column the query's output lacks
-(`microsoft_defender_column_not_in_output`, case-sensitive). `opentide explain <code>` describes any
+Most block faults are errors, including a column the query's output lacks
+(`microsoft_defender_column_not_in_output`, case-sensitive). The advisories (no entities, a weak
+impacted-asset identifier, an entity column of the wrong type) are warnings, and
+`microsoft_defender_unprojected_output` is a note. The output checks report nothing when the query's
+output cannot be inferred, so silence there is not a pass. `opentide explain <code>` describes any
 code; the full table is in [references/Validation-Codes.md](references/Validation-Codes.md).
 
 ### Deploy
 
+- `PREVIEW`, `RELEASE` and `UNIVERSAL` all deploy the rule **enabled**, automated actions included.
+  `DISABLEMENT` sends `disabled`, `DELETION` deletes, `INERT` sends nothing.
 - The Defender rule id **is** `opentide-<metadata.uuid>`. There is no deployment state for this
   platform. Never change a deployed rule's `metadata.uuid`: Defender would see a new rule.
 - Deploy reads each rule by that id, writes nothing when the tenant already holds it (`unchanged`),
