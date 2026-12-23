@@ -1,5 +1,6 @@
 ---
 name: sentinelone-singularity
+license: EUPL-1.2
 description: SentinelOne Singularity detection engineering — explicit distinction from Microsoft Sentinel, surface map across STAR Custom Logic (rule bodies are S1QL 2.0, checked offline by opentide), Deep Visibility (DVQL, S1QL 1.0, never a rule body), Singularity Data Lake / PowerQuery (hunts, opentide query, SDL alert configuration, scheduled queries, geo/math functions), exclusions and policies, Storyline ID-based correlation, AI Engine policy modes (detect / protect), SIEM ingestion patterns, and entity alignment for cross-platform correlation. Distilled from Sentinel-One/ai-siem community detection library. Use for sentinel_one-keyed configurations in opentide detection rules — never confuse with microsoft-sentinel.
 ---
 
@@ -282,23 +283,8 @@ PowerQuery detections in SDL are defined as alert configurations (`.conf` JSON f
 
 ### PowerQuery function reference
 
-| Function | Purpose | Example |
-|---|---|---|
-| `count()` | Event count | `group count() by user.name` |
-| `countDistinct(field)` | Distinct count | `countDistinct(endpoint.name) as host_count` |
-| `min(field)` / `max(field)` | Range bounds | `min(timestamp) as first` |
-| `sum(field)` / `avg(field)` | Arithmetic | `sum(bytes) as total_bytes` |
-| `split(field, delim)` | String split | `split(user, "\\\\")[0]` |
-| `geo_ip_country(ip)` | IP to country | `geo_ip_country(src.ip.address)` |
-| `geo_ip_location(ip)` | IP to lat/lon | `geo_ip_location(src.ip.address)` |
-| `geo_distance(loc1, loc2)` | Distance in km | `geo_distance(geo_ip_location(a.ip), geo_ip_location(b.ip))` |
-| `running_sum(n)` | Running total | `running_sum(1)` for row numbering |
-| `abs(n)` | Absolute value | `abs(b.timestamp - a.timestamp)` |
-| `parse "pattern"` | Field extraction | `parse "User: $user$"` |
-| `columns` | Field projection | `columns timestamp, user.name, src.ip.address` |
-| `sort` | Ordering | `sort -count` (descending) |
-| `transaction` | Group sequential events | Transaction-based correlation |
-| `join` | Cross-stream join | `join a=(...), b=(...) on key` |
+The functions and commands, each with an example, are in
+[references/PowerQuery-Functions.md](references/PowerQuery-Functions.md).
 
 ### Multi-source filtering
 
@@ -492,6 +478,7 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates ST
 ## 12. Reference catalogues
 
 - `references/DVQL-Field-Reference.md` — Deep Visibility (DVQL, S1QL 1.0) event types, field names by category (process, endpoint, network, DNS, file, registry, module), operator syntax, PowerQuery differences, and cross-platform entity alignment. Console searches only: a rule body is S1QL 2.0 (section 2).
+- `references/PowerQuery-Functions.md` — PowerQuery functions and commands, each with an example.
 
 ---
 

@@ -1,5 +1,6 @@
 ---
 name: splunk-spl-processing
+license: EUPL-1.2
 description: >-
   Splunk Enterprise and Enterprise Security SPL authoring for detection engineering —
   index/sourcetype/time discipline, tstats/CIM acceleration, ESCU macro layers, managed `[[macros]]`, ES

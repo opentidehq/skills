@@ -13,14 +13,15 @@ Canonical home for opentide detection skills. The plugin `opentide` teaches agen
 Install the opentide MCP server once. The plugin starts it as `opentide mcp start` on `PATH`.
 
 ```bash
-pip install opentide
+pip install --upgrade opentide
 ```
 
-Then use the command for your agent. Each one installs this repository.
+The same command moves to the latest release. Then use the command for your agent. Each one installs this repository.
 
 | | Agent | Command |
 | --- | --- | --- |
 | <img src="docs/marketplace-skills-sh.png" width="36" height="36" alt="skills.sh"> | **skills.sh** | `npx skills add opentidehq/skills` |
+| | **GitHub CLI** | `gh skill install opentidehq/skills --all` (gh 2.90 or later) |
 | <img src="docs/marketplace-cursor.svg" width="36" height="36" alt="Cursor"> | **Cursor** | `/add-plugin opentidehq/skills` |
 | <img src="docs/marketplace-claude.svg" width="36" height="36" alt="Claude Code"> | **Claude Code** | `/plugin marketplace add opentidehq/skills` then `/plugin install opentide@opentide` |
 | <img src="docs/marketplace-vscode.svg" width="36" height="36" alt="Visual Studio Code"> | **VS Code** | Command Palette → **Chat: Install Plugin From Source** → `opentidehq/skills` |
@@ -59,18 +60,19 @@ Install-time caching may copy files into a local plugin cache on the user's mach
 
 ## Still to publish
 
-These installs work from GitHub today. The remaining catalogue submissions are tracked in [#19](https://github.com/opentidehq/skills/issues/19).
+These installs work from GitHub today. Each listing below needs the maintainer's account; what to enter is in [docs/publishing.md](docs/publishing.md), and [#19](https://github.com/opentidehq/skills/issues/19) tracks them.
 
-| Catalogue | What is left |
+| Catalogue | Where to submit |
 | --- | --- |
-| [Cursor Marketplace](https://cursor.com/marketplace/publish) | Submit this repository. Listing is manually reviewed. The plugin icon is `docs/opentide-icon.svg`. |
-| [Claude community](https://platform.claude.com/plugins/submit) | Run `claude plugin validate .`, then submit. The official Claude catalogue is invite-only. |
-| [Awesome Copilot](https://github.com/github/awesome-copilot) | Open a pull request using that repository's contributing guide. |
-| [ChatGPT / Codex directory](https://developers.openai.com/codex/plugins) | Submit the plugin for the shared public directory. |
-| [Kiro Powers](https://kiro.dev/powers) | GitHub import works now. A curated registry listing still needs the Kiro submission path. |
-| GitHub skill search | Add the repository topic `agent-skills`, then `gh skill publish`. |
+| Claude plugin directory | [claude.ai/directory/manage](https://claude.ai/directory/manage), as a **Plugin bundle** |
+| Cursor Marketplace | [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish) |
+| Awesome Copilot | [External plugin submission](https://github.com/github/awesome-copilot/issues/new?template=external-plugin.yml) issue |
+| ChatGPT and Codex directory | [platform.openai.com/plugins](https://platform.openai.com/plugins), as a ZIP without the MCP server |
+| Kiro registry | [kiro.dev/registry/submit](https://kiro.dev/registry/submit/?type=power) |
 
-The engine task for `opentide setup` installing this plugin is [opentide#431](https://github.com/opentidehq/opentide/issues/431).
+GitHub skill search already finds these skills: `gh skill search opentide --owner opentidehq`.
+
+When this plugin starts the MCP server in its own directory, the server serves the host's project ([opentide#431](https://github.com/opentidehq/opentide/issues/431)).
 
 ## Contributing
 
