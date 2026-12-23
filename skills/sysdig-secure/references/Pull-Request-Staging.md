@@ -25,8 +25,9 @@ updating them.
 - **Falco macros and lists stage too.** The job records each one by name in
   `.opentide/inflight/sysdig-falco/<tenant>.json` and finds it again by name. `retire-staging`
   deletes it when the change closes unmerged, once the tenant's state file names neither the key nor
-  the id, and the entry read by its id has the same kind, name and append flag and no Sysdig
-  management. An append (`append = true`) has no name of its own, so only a run that records in the
-  inflight record or commits state creates one. An entry the default branch also defines on a tenant
-  that accepts `RELEASE` is left and handed to production, which binds it
-  (opentidehq/opentide#4584).
+  the id, and the entry read by its id has the recorded name and append flag and is not managed by
+  Sysdig; a base goes after its own appends. An append (`append = true`) has no name of its own, so
+  only a run that records in the inflight record or commits state creates one. An entry the default
+  branch also defines on a tenant that accepts `RELEASE` is handed to production instead: left on
+  the tenant and kept in the record, and the next production deploy takes it into
+  `.opentide/states/sysdig-falco/`.
