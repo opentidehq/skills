@@ -22,6 +22,12 @@ updating them.
   longer holds counts as deleted.
 - **Tunings** carry no tag and are never adopted: with no recorded id, a custom tuning of the name
   that no state binds is `sysdig_rule_name_taken`.
-- **Falco macros and lists are not covered yet**: they are not adopted by name, so a pull
-  request's job still refuses to create a new one (`deployment_state_unpersisted`) until
-  opentidehq/opentide#4383 lands. Updates of entries already recorded still run.
+- **Falco macros and lists stage too.** The job records each one by name in
+  `.opentide/inflight/sysdig-falco/<tenant>.json` and finds it again by name. `retire-staging`
+  deletes it when the change closes unmerged, once the tenant's state file names neither the key nor
+  the id, and the entry read by its id has the recorded name and append flag and is not managed by
+  Sysdig; a base goes after its own appends. An append (`append = true`) has no name of its own, so
+  only a run that records in the inflight record or commits state creates one. An entry the default
+  branch also defines on a tenant that accepts `RELEASE` is handed to production instead: left on
+  the tenant and kept in the record, and the next production deploy takes it into
+  `.opentide/states/sysdig-falco/`.
