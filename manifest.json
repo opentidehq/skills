@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-12-19T19:39:46Z",
+  "generated_at": "2026-12-23T03:44:56Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -62,7 +62,7 @@
     {
       "slug": "exabeam-siem",
       "name": "exabeam-siem",
-      "description": "Exabeam New-Scale SIEM detection engineering for opentide: correlation rules as configurations.exabeam blocks (sequences, any-match and threshold conditions, group-by, correlation windows, suppression, delay, schedule, outcomes, test mode), Exabeam Query Language filter idioms and pitfalls (not Elastic EQL), the engine's rule and search profiles, Common Information Model fields and context tables, and how opentide deploys (name check that refuses rather than adopts, 100-a-minute pacing, lower-case rule UUID in deployment state), what validate query --live checks and opentide query. Use when authoring or reviewing Exabeam-keyed detection rules, Exabeam hunts or .exabeam files, or translating a detection from another SIEM to Exabeam."
+      "description": "Exabeam New-Scale SIEM detection engineering for opentide: correlation rules as configurations.exabeam blocks (sequences, any-match and threshold conditions, group-by, correlation windows, suppression, delay, schedule, outcomes, test mode), Exabeam Query Language filter idioms and pitfalls (not Elastic EQL), the engine's rule and search profiles, Common Information Model fields and context tables, and how opentide deploys (adoption by the opentide marker, a name check that refuses, 100-a-minute pacing, lower-case rule UUID in deployment state), what validate query --live checks and opentide query. Use when authoring or reviewing Exabeam-keyed detection rules, Exabeam hunts or .exabeam files, or translating a detection from another SIEM to Exabeam."
     },
     {
       "slug": "google-cloud-platform",
