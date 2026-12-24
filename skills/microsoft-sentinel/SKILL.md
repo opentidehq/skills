@@ -1,7 +1,7 @@
 ---
 name: microsoft-sentinel
 license: EUPL-1.2
-description: Microsoft Sentinel (Azure Log Analytics) hunting, analytic-rule, and detection authoring guidance — table-domain decision matrix, identity/cloud workload schemas (SigninLogs, AuditLogs, AzureActivity, OfficeActivity, CommonSecurityLog), TimeGenerated discipline, ResultType code patterns, NRT vs scheduled rule constraints (and the schedule bounds and query-shape rules opentide validate enforces - sentinel_frequency, sentinel_lookback, kql_rule_search_star, kql_rule_union_star, kql_rule_too_long, kql_function_unavailable), watchlists, ASIM caveats, materialise+arg_max+coalesce TI patterns, row_window_session sessionisation, BehaviorAnalytics/IdentityInfo enrichment. Always pair with kusto-query-language for language-level optimisation. Use for configurations.sentinel blocks in opentide detection rules and Sentinel-first hypotheses.
+description: Microsoft Sentinel (Azure Log Analytics) hunting, analytic-rule, and detection authoring guidance — table-domain decision matrix, identity/cloud workload schemas (SigninLogs, AuditLogs, AzureActivity, OfficeActivity, CommonSecurityLog), TimeGenerated discipline, ResultType code patterns, NRT vs scheduled rule constraints (and the schedule bounds and query-shape rules opentide validate enforces - sentinel_frequency, sentinel_lookback, sentinel_entity_mapping_limit, sentinel_custom_details_limit, kql_rule_search_star, kql_rule_union_star, kql_rule_too_long, kql_function_unavailable), watchlists, ASIM caveats, materialise+arg_max+coalesce TI patterns, row_window_session sessionisation, BehaviorAnalytics/IdentityInfo enrichment. Always pair with kusto-query-language for language-level optimisation. Use for configurations.sentinel blocks in opentide detection rules and Sentinel-first hypotheses.
 ---
 
 # Microsoft Sentinel — hunting & detection
@@ -253,12 +253,21 @@ The schedule and query-shape checks are errors of `opentide validate` (by defaul
 
 A value that is not a duration is `value_error`, not these. Fix: `frequency: 5m` or more, at most `14d`; `lookback` at least the `frequency` and at most 14 days (`frequency: 1h`, `lookback: 2h`). For a rule that must fire as events arrive, use `scheduling.nrt: true` instead of a short frequency. The check enforces the floor (lookback ≥ frequency, which otherwise leaves gaps between runs); the ingestion buffer above is this skill's advice, not something opentide checks: size the lookback to the frequency plus ~5 minutes where the 14-day cap leaves room, not to the frequency exactly.
 
+**Entities and custom details: at most 10 entity mappings, 3 identifiers in each, and 20 custom details.** These are Microsoft's documented limits for an analytics rule, checked by releases after opentide 1.4.1:
+
+| Code | Severity | At | Fires when |
+|---|---|---|---|
+| `sentinel_entity_mapping_limit` | error (`validate`, `schema` check) | `entities`, or `entities.<n>.mappings` | over 10 entity mappings, or over 3 identifiers in one |
+| `sentinel_custom_details_limit` | error (`validate`, `schema` check) | `alert.custom_details` | over 20 details (a repeated `key` counts once) |
+
+Fix: keep the strongest identifiers (for a host, `FullName`, or `HostName` with `DnsDomain`) and the entities an analyst pivots on first; join several columns into one custom detail in the query (`extend Process = strcat(FileName, " ", CommandLine)`).
+
 **Query: name the tables the rule reads, and keep the query within 10,000 characters.** A `sentinel` block's query is checked as an analytics rule, by the `queries` check of `opentide validate` and in the editor (for a query file, `opentide validate query --platform sentinel --position rule --file x.kql` checks it the same way):
 
 | Code | Severity | Fires when | Fix |
 |---|---|---|---|
-| `kql_rule_search_star` | error | a `search` with no `in (...)` list and a bare `*` starts a statement of the query (`T \| search *` after a pipe is not reported, so a clean `validate` does not prove the query is free of it) | start from the tables: `SecurityEvent \| where Account == "admin"`, or `search in (SecurityEvent, SigninLogs) "admin"` |
-| `kql_rule_union_star` | error | a bare `*` among a `union`'s tables, at the start of a statement or after a pipe | `union SecurityEvent, WindowsEvent`; a pattern such as `Sec*` names only the tables it matches and is not reported |
+| `kql_rule_search_star` | error | a `search` with no `in (...)` list and a bare `*` is where a table goes: at the start of a statement and, in releases after opentide 1.4.1, inside a `let`, a `join`, a `union` or a function body too (`T \| search *` after a pipe searches `T` only and is not reported) | start from the tables: `SecurityEvent \| where Account == "admin"`, or `search in (SecurityEvent, SigninLogs) "admin"` |
+| `kql_rule_union_star` | error | a bare `*` among a `union`'s tables, at the start of a statement or after a pipe and, in releases after opentide 1.4.1, inside a `let`, a `join`, a `union` or a function body too | `union SecurityEvent, WindowsEvent`; a pattern such as `Sec*` names only the tables it matches and is not reported |
 | `kql_rule_too_long` | error | over 10,000 characters (counted as characters, not bytes, without blank lines and spaces around the query) | move parts into a saved workspace function and call it, or split the rule |
 
 The `exclusions` deploy appends for a tenant are not counted, so a query just under the limit passes `validate` and can still be refused once deploy adds them: leave headroom. A **hunt's** search (`response.procedure.searches`) may still use `search *` and `union *`; there they stay the performance warnings `kql_unscoped_search` and `kql_unscoped_union`. These checks do not apply to a `microsoft_defender` block.
@@ -360,6 +369,7 @@ Avoid ASIM when:
 - [ ] Analytic rule queries ≤ 10 000 chars, with headroom for deploy-time exclusions (`kql_rule_too_long`).
 - [ ] No `search *` or `union *` in a rule: name the tables (`kql_rule_search_star`, `kql_rule_union_star`).
 - [ ] Scheduled rules: `scheduling.frequency` and `scheduling.lookback` each 5 min – 14 days, lookback ≥ frequency (`sentinel_frequency`, `sentinel_lookback`).
+- [ ] At most 10 entity mappings, 3 identifiers in each, and 20 custom details (`sentinel_entity_mapping_limit`, `sentinel_custom_details_limit`).
 - [ ] No Defender-only function (`FileProfile`, `DeviceFromIP`, `SeenBy`, `AssignedIPAddresses`) in a Sentinel query (`kql_function_unavailable`).
 - [ ] NRT rules: no `TimeGenerated` filter; ≤ 50 NRT rules per workspace.
 - [ ] `materialize()` used when subquery referenced 2+ times.
