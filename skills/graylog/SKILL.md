@@ -310,7 +310,13 @@ State and lifecycle:
 
 The token's user needs `eventdefinitions:create`, `read`, `edit` and `delete`,
 and `streams:read` on every stream a definition names; a missing stream
-permission is the usual `graylog_forbidden`.
+permission is the usual `graylog_forbidden`. The `Event Definition Creator`
+role alone is not enough: deploy creates nothing for a token that cannot read
+event definitions (opentide 1.5.0). `opentide doctor --live` checks it.
+
+Fields your pipelines write are not in the Graylog Schema: declare them as
+`columns` of the `graylog` log source in `visibility.toml`, and the schema check
+stops flagging them.
 
 ### Pull-request staging
 

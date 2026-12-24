@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-12-24T07:31:26Z",
+  "generated_at": "2026-12-24T19:04:14Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -82,7 +82,7 @@
     {
       "slug": "harfanglab",
       "name": "harfanglab",
-      "description": "HarfangLab orb / EDR detection engineering — Sigma rule authoring in opentide's validated YAML schema (selections array, modifiers, conditional field validation), Sigma checked offline by opentide 1.5.0 under the harfanglab dialect (the closed catalogue of 3 products, 55 product and category pairs, 740 fields and 21 modifiers, the sigma_* codes, validate query --platform harfanglab --file x.sigma), RHQL hunt query language, YARA file/memory scanning (opentide structure with imports, meta.context, auto-routing), maturity/confidence/action lifecycle, exclusion discipline, and SIEM ingestion patterns. Distilled from the opentide HarfangLab sub-schema, the Sigma specification 2.1.0 and SigmaHQ. Use for harfanglab-keyed configurations in opentide detection rules."
+      "description": "HarfangLab orb / EDR detection engineering — Sigma rule authoring in opentide's validated YAML schema (selections array with OR groups, modifiers, log source categories and services), Sigma checked offline by opentide 1.5.0 against what a HarfangLab 6.3.25 tenant accepts (3 products, 93 product and category pairs, 8 event log services, 16 modifiers, the sigma_* codes, validate query --platform harfanglab), RHQL hunt query language, YARA file/memory scanning (opentide structure with imports, meta.context, auto-routing), a source id per rule kind, maturity/confidence/action lifecycle, exclusion discipline, and SIEM ingestion patterns. Distilled from the opentide HarfangLab spec, the Sigma specification 2.1.0 and SigmaHQ. Use for harfanglab-keyed configurations in opentide detection rules."
     },
     {
       "slug": "identity-providers",
