@@ -90,7 +90,7 @@ Microsoft stacks share **KQL** idioms (**`kusto-query-language`**), diverging op
 | `crowdstrike` | `crowdstrike-falcon` |
 | `carbon_black_cloud` | `carbon-black-cloud` |
 | `sentinel_one` | `sentinelone-singularity` |
-| `harfanglab` | HarfangLab orb — Sigma blocks (checked offline against what a tenant accepts, the `sigma_*` codes), RHQL hunting, YARA, custom detection rules (+ `references/Sigma-Checks.md`) |
+| `harfanglab` | `harfanglab` |
 | `elastic` | `elastic-security` |
 | `sysdig` | `sysdig-secure` (+ `linux-internals`) |
 | `bitdefender` | `bitdefender-gravityzone` |
