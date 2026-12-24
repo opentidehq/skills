@@ -172,7 +172,7 @@ ESCU vs tenant macro mapping: `references/CIM-Data-Models.md`.
 | Mode | Guidance |
 |---|---|
 | Scheduled | Default. Supports heavy `tstats`, summary indexes, long lookback. Align cron to lookback + ingestion lag. |
-| Real-time | Continuous window (1–5 min). Avoid `join`, large subsearches, unbounded `values()`. |
+| Real-time | Continuous window (1–5 min). Avoid `join`, large subsearches, unbounded `values()`. In opentide, `scheduling.type: Real Time` holds one search slot for as long as the rule is enabled; its `timerange.lookback` is the window (`rt-1h`), and an `earliest` or `latest` that is not a real-time one (`latest: now`) never runs (`splunk_real_time_bounds`). Before opentide 1.5.0 these rules deployed and never ran. |
 | Throttling | Mandatory on production rules — set entity fields (`user`, `src`, `dest`) and duration. |
 
 ### Notable and RBA field shaping
@@ -336,7 +336,7 @@ Paths are under `configurations.splunk`; the resolved schema is authoritative.
 | `query` | SPL block scalar — follow this skill |
 | `trigger.condition` / `comparator` / `threshold` | Splunk `counttype`, `relation`, `quantity`: match count before alert |
 | `trigger.throttling.fields` / `.duration` | Entity dedup — mirror ES throttling |
-| `scheduling.schedule.cron` / `.frequency`, `scheduling.timerange.lookback` | Align to ingestion lag and `_index_earliest` where needed. A lookback is a whole number and `m`, `h` or `d` (`90m`, `1d`): `opentide validate` refuses `1w`, `hourly` and a signed `-5m` |
+| `scheduling.schedule.cron` / `.frequency`, `scheduling.timerange.lookback` | Align to ingestion lag and `_index_earliest` where needed. A lookback is a whole number and `m`, `h` or `d` (`90m`, `1d`): `opentide validate` refuses `1w`, `hourly` and a signed `-5m`. A frequency Splunk refuses (`90m`, `30h`, `31d`) fails with `splunk_frequency`: write it as `cron` |
 | `actions.notable.event.title` / `.description` | Splunk notable field substitution: a field name wrapped in dollar signs. Syntax example only — not an environment variable, and this skill does not read one. |
 | `actions.notable.drilldown.name` / `.search` | Secondary investigation search |
 | `actions.risk.risk_objects[]` | `field`, `type`, `score` — document score rationale (AP-S10) |
