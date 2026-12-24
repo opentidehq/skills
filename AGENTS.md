@@ -193,7 +193,7 @@ Unless explicitly commissioned:
 | `crowdstrike-falcon` | Falcon surface map (Insight FQL, NG-SIEM CQL, Custom IOA/IOC, Fusion, RTR), Storyline ID correlation, sensor coverage (+ `references/FQL-Field-Reference.md`) |
 | `carbon-black-cloud` | Carbon Black Cloud Enterprise EDR — Watchlist Reports, scheduled searches, process_guid correlation, Live Response |
 | `sentinelone-singularity` | SentinelOne Singularity (NOT Microsoft Sentinel) — STAR Custom Logic rule bodies in S1QL 2.0 (checked offline by `opentide validate`, the `s1ql_*` codes, 1.0 → 2.0 conversion), DVQL (S1QL 1.0, console only), PowerQuery / SDL hunts (checked offline too), Storyline ID, exclusion discipline (+ `references/DVQL-Field-Reference.md`) |
-| `harfanglab` | HarfangLab orb — Sigma rule packs, RHQL hunting, YARA, custom detection rules |
+| `harfanglab` | HarfangLab orb — Sigma blocks (selections array, checked offline under the `harfanglab` dialect: 55 product/category pairs, 740 fields, 21 modifiers, the `sigma_*` codes, `opentide validate query --platform harfanglab --file x.sigma`), RHQL hunting, YARA, custom detection rules |
 | `elastic-security` | Elastic Security detection rules — Kuery, Lucene, EQL sequences, ES\|QL, threshold / new terms / indicator match, ECS, suppression and exceptions |
 | `sysdig-secure` | Sysdig Secure runtime rules and the Falco rule language — conditions, macros, lists, exceptions, event sources, container and Kubernetes context |
 | `bitdefender-gravityzone` | Bitdefender GravityZone custom detection rules — criteria, YARA under the bitdefender profile, Incidents API deployment |
