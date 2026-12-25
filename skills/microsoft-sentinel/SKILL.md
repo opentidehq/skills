@@ -425,6 +425,32 @@ When KQL is wired into a `configurations.sentinel` block in an opentide MDR obje
 
 ---
 
+## opentide exclusions
+
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: deploy appends `| where not((E1) or (E2))` after `query`, per tenant.
+
+```yaml
+configurations:
+  sentinel:
+    exclusions:
+      - name: build-agents
+        reason: The build agents run encoded PowerShell on purpose.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: DeviceName, is: [build-agent-01, build-agent-02]}
+          - {field: InitiatingProcessAccountName, is: svc_build}
+```
+
+- `is`, `contains`, `starts_with`, `ends_with` and `cidr` all compile, strings without case. A `field` is a column the query returns, so after `summarize` or `project` only the columns left.
+- `raw` (instead of `match`) is KQL stages that **keep** rows (`| where …`, `| join kind=leftanti …`), with `let`.
+- An entry that could add alerts is refused (`exclusion_adds_alerts`): here, a `trigger.operator` of `LessThan`, `Equal` or `NotEqual`.
+- The old `query` / `tenant` form is `exclusion_invalid`: run `opentide migrate`.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.sentinel]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+
+---
+
 ## Backtest
 
 `opentide backtest` counts the alerts a `configurations.sentinel` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed**: Log Analytics queries, folded into one query when the query only filters and projects, run by run when it aggregates. The alert model applies the trigger per run, `AlertPerResult` caps (150, 30 for near-real-time rules; both unverified), suppression for the whole rule and no deduplication across runs, so a lookback longer than the frequency counts the same alert twice, as Microsoft documents: set lookback and frequency together. Incidents are reported beside the count. Limits: 5 concurrent queries, 500,000 records and 10 minutes per query.

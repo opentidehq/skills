@@ -177,7 +177,7 @@ Durations: shorthand (`5m`, `1h10m`; units `d h m s`, lower case, in that order,
 - `exceptions.endpoint: true` attaches the Elastic Endpoint exception list.
 - On update, Kibana-side `exceptions_list`, `actions`, `response_actions` and the timeline are **kept** when the block does not set them, so analyst-added exceptions survive a redeploy. Setting `exceptions` in the block replaces them.
 - `filters` are rule query filters (not Elastic Defend event filters), in one of two shapes per entry: the phrase shorthand `{field, value, negate?}` or a raw `{meta, query}`. Mixing shapes in one entry is `filter_shape`. Filters are not applied by `opentide query`.
-- Prefer an exception list over a `not` clause for environment-specific allow-listing: it is tenant-local, auditable and editable without a redeploy. Keep logic that defines the behaviour in the query.
+- For environment-specific allow-listing, do not add a `not` clause. A carve-out with an owner, a reason and an expiry is an `exclusions` entry (see "opentide exclusions"); a list analysts edit in Kibana is an exception list. Keep logic that defines the behaviour in the query.
 
 ---
 
@@ -272,7 +272,7 @@ The preview (`invocationCount: 1`) creates no rule but writes its alerts to the 
 | `lookback: 0m`, or a 1-day look-back "to see a day" | `interval` is the cadence; `lookback` is overlap for delay |
 | Threshold with look-back above interval | Keep look-back ≤ interval |
 | Suppression as the noise fix | Tune the query; suppress to merge true duplicates |
-| Allow-listing with `not` clauses per tenant | Exception lists, referenced from the block |
+| Allow-listing with `not` clauses per tenant | `exclusions` entries, or exception lists referenced from the block |
 | Writing an ATT&CK array or `threat` for ATT&CK | Techniques on the rule or objective; `threat` is indicator match |
 | `machine_learning` rule for a job that is not running | Create and start the job first; document it in `guide.setup` |
 | Editing a prebuilt rule by UUID | opentide refuses; duplicate it under your own UUID |
@@ -305,7 +305,7 @@ Key sequences and suppression on the stable identifiers (`host.id`, `process.ent
 - [ ] ES\|QL: entity in `BY` when aggregating; `METADATA _id` when not (pre-9.4); tenant `version` declared.
 - [ ] `scheduling.lookback` ≥ `1m`, sized to ingestion delay; threshold look-back ≤ interval.
 - [ ] Suppression: 1–3 `group_by` fields (none on threshold, `duration` instead); licence of each tenant considered.
-- [ ] Exceptions reference existing lists; allow-lists live in lists, not the query.
+- [ ] Exceptions reference existing lists; allow-lists live in `exclusions` or lists, not the query.
 - [ ] Severity calibrated; any explicit risk score inside its band and justified.
 - [ ] ATT&CK techniques on the rule or objective; nothing Mobile/ICS expected in Elastic.
 - [ ] `required_fields`, `integration`, `guide.investigation`, `guide.setup`, `highlighted_fields`, `false_positives` filled.
@@ -321,6 +321,30 @@ Key sequences and suppression on the stable identifiers (`host.id`, `process.ent
 - **`detection-engineering`** and **`threat-hunting`** for turning an `opentide query` hunt into a rule.
 - **`mitre-attack`** for technique precision.
 - Telemetry skills (`windows-event-logs`, `linux-internals`, `amazon-web-services`, `entra-id`, ...) for what the ECS fields hold.
+
+---
+
+## opentide exclusions
+
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: one negated entry named `opentide exclusions` after the block's `filters`; on `esql` rules, `| WHERE NOT COALESCE(…)` after the query. No Kibana exception item is written.
+
+```yaml
+configurations:
+  elastic:
+    exclusions:
+      - name: build-agents
+        reason: The build agents run encoded PowerShell on purpose.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: host.name, is: [build-agent-01, build-agent-02]}
+```
+
+- `is`, `contains`, `starts_with`, `ends_with` and `cidr` compile, strings without case. Analysed text (`message`, `match_only_text`) is `exclusion_operator_unsupported` outside `esql`.
+- `machine_learning` rules take none. `raw` is for `esql` only: `| WHERE …` stages that **keep** rows.
+- An entry that could add alerts is refused (`exclusion_adds_alerts`): `new_terms`, and `eql` with a missing event or `until`, take an entry only on their keys; `eql` with a pipe takes none.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.elastic]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
 
 ---
 

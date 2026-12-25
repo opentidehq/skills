@@ -307,26 +307,30 @@ procedure:
 
 ## Exclusion discipline
 
-Exclusions are the most dangerous part of an MDR — they create permanent blind spots.
+Exclusions are the most dangerous part of an MDR: they create blind spots. When a rule needs a carve-out for a **known benign source**, propose an `exclusions` entry (opentide 1.6.0) instead of editing the query. The query says what the behaviour is, for every tenant; an exclusion says which matches are expected, where, why, who answers for it and until when. Logic that is true of the behaviour itself stays in the query.
 
-### Rules
-
-1. Every exclusion must have a `reason` explaining why it is safe.
-2. Exclusions are **tenant-scoped** — what's safe in one environment may not be in another.
-3. Use `let` variables for exclusion lists to make them visible and auditable.
-4. Review exclusions quarterly — stale exclusions become attacker-friendly territory.
-5. Document expected FP sources in the MDR `description` (Exclusion Criteria section).
+1. **Look first.** `opentide exclusions explain <rule> --tenant <tenant>` shows what already applies and the query deploy would send; `opentide exclusions list` shows the rest. MCP: `explain_exclusions`, `list_exclusions`.
+2. **Give every entry an `owner`, a `reason` and an `expires`.** The engine lets a rule entry without `tenants` omit `expires`; do not use that without the person agreeing. Never invent an owner: ask.
+3. **Keep it narrow**: the fewest tenants, and conditions (all must hold) that name the source exactly.
+4. **Check the platform** in its skill. `sentinel`, `microsoft_defender`, `splunk`, `graylog`, `carbon_black_cloud`, `elastic`, `google_secops` and `datadog` compile them. `crowdstrike`, `sentinel_one`, `harfanglab`, `exabeam` and `sysdig` do not yet, and `bitdefender` never will: there an applying entry fails `validate` and deploy.
+5. **Verify.** `opentide validate`, then `explain` again and read the compiled query. `exclusion_adds_alerts` means the rule could alert *more* with the entry: follow the message; do not get round it with `raw`.
 
 ```yaml
-exclusions:
-  - tenant: production-eu
-    reason: Vulnerability scanner generates high-volume 4625 events
-    let: excluded_scanners
-    query: |
-      let excluded_scanners = datatable(IPAddress: string) [
-          "10.0.1.50", "10.0.1.51"
-      ];
+configurations:
+  sentinel:
+    exclusions:
+      - name: vulnerability-scanner
+        reason: The scanner signs in with a stale password on purpose.
+        owner: soc-platform
+        ticket: SEC-1234
+        expires: 2027-03-31
+        tenants: [prod]
+        match:
+          - {field: IPAddress, cidr: 10.20.0.0/24}
+          - {field: UserPrincipalName, starts_with: svc-scan}
 ```
+
+Entry fields, the shared `exclusions.toml`, the commands, the nightly job and the upgrade: [references/Exclusions.md](references/Exclusions.md).
 
 ---
 
@@ -387,7 +391,7 @@ Avoid shipping vendor-specific artefacts your manifest does not advertise — ex
 - [ ] Platform `configurations.*.status` set (`PRODUCTION`, `DEVELOPMENT`, `DEPRECATED`).
 - [ ] Platform `configurations.*.query` follows the relevant query language + platform skill.
 - [ ] Entity mappings (Sentinel) or risk objects (Splunk) populated.
-- [ ] Exclusions carry `reason` and are tenant-scoped.
+- [ ] Benign-source carve-outs are `exclusions` entries with `owner`, `reason` and `expires`, on platforms that compile them.
 - [ ] No commented-out platform blocks remain.
 - [ ] Thresholds documented with rationale.
 - [ ] Risk scores documented with rationale.

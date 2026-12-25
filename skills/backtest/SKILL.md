@@ -281,8 +281,9 @@ the reviewers need the real number.
 2. **Fix the cause in the rule, with the platform's own levers** (the platform skill names them):
    narrow the query or exclude the benign population the samples show, raise a threshold, change the
    grouping so one entity is one alert, lengthen the suppression or throttle, set the right schedule
-   and lookback so overlapping windows do not raise duplicates. Prefer a precise exclusion with a
-   comment over a loose one: a silent exclusion is a detection gap.
+   and lookback so overlapping windows do not raise duplicates. For a known benign source, propose a narrow
+   `exclusions` entry with an owner, a reason and an expiry rather than editing the query
+   (`opentide-rule`): a silent exclusion is a detection gap.
 3. **Re-run the same command** and compare `alerts/day`, the peak and the `base` column. Do not
    loop blindly: change one thing at a time and say what you changed.
 4. **Do not tune only to the budget.** Check the rule still catches what its objective says (its

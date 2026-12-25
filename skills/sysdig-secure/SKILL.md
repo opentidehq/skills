@@ -339,6 +339,15 @@ Falco appends `and not ((f1 cmp v1 and f2 cmp v2) or …)`. Rules:
 - Record ticket, owner and review date in the detection rule's description — the block
   has no field for them.
 
+### opentide exclusions
+
+From opentide 1.6.0: mode `native` (Falco `exceptions` named `opentide_<name>`), **not compiled yet** (`pending`). An entry that applies fails `validate` and deploy: use the block's `exceptions` for now. Once compiled, string operators stay refused; numbers, booleans and `cidr` on a network field work.
+
+```yaml
+exclusions: # configurations.sysdig; refused today
+  - {name: scanner-subnet, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: fd.rnet, cidr: 10.20.0.0/24}]}
+```
+
 ---
 
 ## 8. Tuning an existing rule

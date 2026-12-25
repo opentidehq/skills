@@ -349,6 +349,12 @@ Matching semantics differ too: GravityZone has whole-value wildcards and AND-onl
 
 ---
 
+## opentide exclusions
+
+Mode `unsupported`: a `bitdefender` block takes no `exclusions`, and none is planned. Any entry that applies, from the block or `exclusions.toml`, is `exclusion_unsupported` and fails `validate` and that tenant's deploy. Narrow `detection` itself where the criteria allow it, say why in the rule's `description`, or have a person manage a GravityZone exclusion rule in the console (it acts on every rule).
+
+---
+
 ## Backtest
 
 `opentide backtest` has **no backtest** for `configurations.bitdefender`: its rules are `unsupported` (level `info`), never a count and never "within budget". Raw events need a paid retention add-on, and YARA rules scan files. Do not estimate or promise an alert rate for these rules; say the rule was not measured. Read the `backtest` skill for how an `unsupported` result differs from `unreachable`. Check the installed engine with `opentide --json info --platform bitdefender` (`backtest.state`).

@@ -143,6 +143,7 @@ Every platform mandates certain columns for alert generation and entity mapping.
 For each FP class observed during hunting, add a targeted exclusion **with a justification comment**:
 
 **Principles** (platform-agnostic):
+- A filter that is part of the behaviour stays in the query. A carve-out for a known benign source in an environment is an opentide `exclusions` entry with an owner, a reason and an expiry, where the platform compiles them (`opentide-rule`).
 - One exclusion per FP scenario — no blanket suppressions.
 - Each exclusion carries a comment explaining the FP class.
 - Group environment-specific exclusions in a clearly marked block so deployers can customise per site.
@@ -321,7 +322,7 @@ When an MDR object targets multiple `configurations.*` keys (e.g., both `sentine
 
 - [ ] Each platform configuration compiles/validates in its native environment.
 - [ ] Detection logic is semantically equivalent across platforms (same behaviour detected, same entity scope).
-- [ ] Platform-specific FP exclusions are documented separately — filter syntax differs, and environment-specific exclusions may vary.
+- [ ] Each platform block carries its own `exclusions`: field names differ, and some platforms compile none yet (`opentide-rule`).
 - [ ] Entity mapping uses each platform's native field conventions.
 - [ ] Alert severity and response actions are calibrated per platform (a "Medium" in one SIEM may not map to "Medium" in another).
 - [ ] Differences between tenants of one platform (a lower severity in staging, no actions for a noisy rule) are the platform file's `[[modifiers]]`, not copies of the rule; `opentide validate` checks each rule as each tenant receives it, and `deploy --dry-run` shows each tenant's body (`opentide-rule`).

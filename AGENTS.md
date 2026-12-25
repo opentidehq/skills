@@ -170,7 +170,7 @@ Unless explicitly commissioned:
 |---|---|
 | `opentide-threat` | TVM authoring — Phase A intelligence structuring + Phase B schema-backed YAML |
 | `opentide-objective` | DOM authoring — signals, methodology, data contracts |
-| `opentide-rule` | MDR authoring + platform `configurations.*` bridging |
+| `opentide-rule` | MDR authoring + platform `configurations.*` bridging, exclusions (+ `references/Exclusions.md`) |
 | `opentide-visibility` | Visibility configuration — assets, collected log sources, external detectors; upstream of DOM data claims |
 
 ### Detection-engineering practice
@@ -227,7 +227,7 @@ These skills describe a framework that releases often. A skill that names a plat
 
 **The contract**
 
-- [`coverage.json`](coverage.json) maps every opentide platform key to its skills and records the engine capabilities (`can_deploy`, `can_validate`, `can_query`) they were written against, plus `reviewed_against`: the last opentide release reviewed for skill impact.
+- [`coverage.json`](coverage.json) maps every opentide platform key to its skills and records the engine capabilities (`can_deploy`, `can_validate`, `can_query`, `backtest`, `exclusions`) they were written against, plus `reviewed_against`: the last opentide release reviewed for skill impact.
 - `./scripts/check-opentide-coverage.sh` runs offline inside `validate-skills.sh`: every skill it names exists, and each platform's first skill names its `configurations.<key>`.
 - `./scripts/check-opentide-coverage.sh --engine` compares it with `opentide --json info` from the installed release. CI runs it on every pull request and daily against the latest PyPI release; the daily run is `--strict`, so an unreviewed release fails it and opens a *Review skills against opentide X* issue.
 
@@ -237,6 +237,7 @@ These skills describe a framework that releases often. A skill that names a plat
 |---|---|
 | New platform | Add `skills/<vendor-product>/SKILL.md` naming `configurations.<key>`; add it to `coverage.json`, `skills.sh.json`, this file's routing table and index, `skills/README.md`, `steering/skills-routing.md`, `detection-engineering` §1, and the plugin keywords |
 | A platform gains or loses `--live` validation, `opentide query` or deploy | Update that platform skill's opentide section and its flags in `coverage.json` |
+| A platform's `exclusions` mode or state, operators or refused forms change | Update that platform skill's exclusions section, `opentide-rule/references/Exclusions.md` and `coverage.json` |
 | A platform's deploy behaviour, rule types, query languages or offline engine profile change | Update that platform skill |
 | A platform is renamed or removed | Rename or retire its skill and every index entry; say so in the release |
 | Object model, schema revision, vocabulary or repository layout | Check `opentide-threat`, `opentide-objective`, `opentide-rule`, `opentide-visibility`: they resolve structure from the engine, so fix only examples and wording that now mislead |

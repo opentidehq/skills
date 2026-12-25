@@ -459,6 +459,31 @@ repeated fields, reference lists), `reference/udm-field-list`,
 
 ---
 
+## opentide exclusions
+
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: deploy adds a line `not (E)` per entry at the end of `events`, per tenant. These are not Google's console rule exclusions, which opentide does not manage.
+
+```yaml
+configurations:
+  google_secops:
+    exclusions:
+      - name: build-agent
+        reason: The build agent runs encoded PowerShell on purpose.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: $e.principal.hostname, is: build-agent-01}
+```
+
+- A `field` starts with an event variable of `events`, `any` before a repeated one (`any $e.principal.ip`); one entry reads one variable (`exclusion_field`).
+- `is`, `contains`, `starts_with`, `ends_with` and `cidr` compile, strings without case. Refused: `is: 0` and `is: false` (`exclusion_operator_unsupported`), and a string on an enum field (`exclusion_query`).
+- `raw` (instead of `match`) is a boolean expression of what is **removed** (`$e.principal.hostname in %scanners`).
+- An entry that could add alerts is refused (`exclusion_adds_alerts`): a `condition` that negates the entry's event variable, bounds a count from above, or reads a sum, average or minimum outcome.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.google_secops]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+
+---
+
 ## Backtest
 
 `opentide backtest` counts the alerts a `configurations.google_secops` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **native**: the Chronicle test rule (which persists nothing) is the only engine that measures a YARA-L rule, because the rule holds no search to replay. It returns at most 14 days and 10,000 detections a call (`truncated` past it, a lower bound) and allows 3 calls a minute. Detections count only when the block's `alerting` is on in the measured strategy; detections with alerting off are reported beside the count. A rule the test rule cannot be planned for is `unsupported`, never an empty estimate.

@@ -382,6 +382,19 @@ Search. Never invent syntax to get past a diagnostic.
 
 ---
 
+## opentide exclusions
+
+From opentide 1.6.0: mode `inline`, **not compiled yet** (`pending`). An entry that applies is `exclusion_unsupported`, failing `validate` and that tenant's deploy, so do not write one: keep the carve-out in the query, commented with owner, reason and review date.
+
+```yaml
+exclusions: # the shape for configurations.exabeam; refused today
+  - {name: scanner-subnet, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: src_ip, cidr: 10.20.0.0/24}]}
+```
+
+Once compiled, every `sequences[].query` takes `AND NOT (…)`, `cidr` is IPv4 only, and a threshold that alerts on too few takes no entry. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+
+---
+
 ## Backtest
 
 `opentide backtest` counts the alerts a `configurations.exabeam` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed** through `POST /search/v2/events` with `groupBy`, windowed client-side. A budget counts triggers whose outcome is `alert` or `case`; `outcome = none` and anything under `test_mode` are reported beside the count, not counted. Limits: 100 requests a minute and 31 days of default search.

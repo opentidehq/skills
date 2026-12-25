@@ -207,7 +207,7 @@ index=wineventlog sourcetype="WinEventLog:Security" EventCode=4688 earliest=-7d@
 | stats count by host, User, CommandLine
 ````
 
-**Production**: migrate exclusions to `` `<detection_name>_filter` `` macro. **Hunting**: inline filters acceptable with documented rationale.
+**Production**: a known benign source is an `exclusions` entry (see "opentide exclusions"); outside opentide, the `` `<detection_name>_filter` `` macro. **Hunting**: inline filters acceptable with documented rationale.
 
 ---
 
@@ -433,6 +433,32 @@ A modifier applies when every condition it sets holds. `opentide validate` check
 | `eval` / `stats` function lookup | `references/Eval-and-Stats-Functions.md` |
 | TERM/PREFIX, subsearch limits, summary indexing, mstats, scheduling | `references/Best-Practices.md` |
 | Rejection checklist AP-S1–S12 | `references/Anti-Patterns.md` |
+
+---
+
+## opentide exclusions
+
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: deploy appends `| search NOT ((E1) OR (E2))` to the saved search, per tenant.
+
+```yaml
+configurations:
+  splunk:
+    exclusions:
+      - name: qualys-scanner
+        reason: The Qualys scanner probes SMB on every host.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: src_ip, cidr: 10.20.0.0/24}
+```
+
+- `is`, `contains`, `starts_with`, `ends_with` and `cidr` compile. Refused (`exclusion_operator_unsupported`): an IPv6 `cidr`, and a value with `*` or a backtick.
+- A `field` is a field of the search's result: after `stats`, only its columns.
+- `raw` (instead of `match`) is SPL stages (`search`, `where`, `regex`) that **keep** rows.
+- An entry that could add alerts is refused (`exclusion_adds_alerts`): a trigger on a number that is not `greater than`, or a `custom` condition.
+- The Layer 3 `<detection>_filter` macro stays for what a tenant tunes by itself; it has no owner, reason or expiry.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.splunk]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
 
 ---
 

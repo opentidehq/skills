@@ -368,6 +368,19 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates co
 
 ---
 
+## opentide exclusions
+
+From opentide 1.6.0: mode `inline`, **not compiled yet** (`pending`). An entry that applies is `exclusion_unsupported`, failing `validate` and that tenant's deploy, so do not write one: keep the carve-out in the query, commented with owner, reason and review date. Falcon console exclusions are separate and stay in the console.
+
+```yaml
+exclusions: # the shape for configurations.crowdstrike; refused today
+  - {name: build-agent, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: ComputerName, is: build-agent-01}]}
+```
+
+Once compiled, the filter follows the query as `| !(…)`, and `cidr` must be its entry's only condition. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+
+---
+
 ## Backtest
 
 `opentide backtest` counts the alerts a `configurations.crowdstrike` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed** through Next-Gen SIEM (CQL) query jobs, Detections and incidents are counted. The documented limits are a 168-hour lookback bound (not yet recorded from a tenant) and 30 concurrent searches shared with production.

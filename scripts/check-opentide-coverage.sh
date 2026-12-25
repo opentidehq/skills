@@ -16,8 +16,8 @@ Usage: ./scripts/check-opentide-coverage.sh [--engine] [--strict]
              first skill names its configuration key (configurations.<key>).
   --engine   Also run `opentide --json info` (OPENTIDE_BIN, default `opentide`) and
              fail when a platform is missing from coverage.json, no longer exists,
-             or its can_deploy / can_validate / can_query flags or its backtest
-             fidelity have changed.
+             or its can_deploy / can_validate / can_query flags, its backtest
+             fidelity or its exclusions mode or state have changed.
   --strict   With --engine, also fail when the installed opentide is newer than
              coverage.json's reviewed_against (otherwise a warning).
 EOF
@@ -117,6 +117,17 @@ for key, entry in platforms.items():
             )
         if set(backtest) - {"state", "fidelity", "native_with"}:
             errors.append(f"coverage.json {key}: backtest has keys other than state, fidelity, native_with")
+    exclusions = entry.get("exclusions")
+    if not isinstance(exclusions, dict) or set(exclusions) != {"mode", "state"}:
+        errors.append(f"coverage.json {key}: exclusions must be an object with mode and state")
+    else:
+        mode, state = exclusions["mode"], exclusions["state"]
+        if mode not in ("inline", "native", "unsupported"):
+            errors.append(f"coverage.json {key}: exclusions.mode must be inline, native or unsupported")
+        if state not in ("available", "pending", "unsupported"):
+            errors.append(f"coverage.json {key}: exclusions.state must be available, pending or unsupported")
+        elif (mode == "unsupported") != (state == "unsupported"):
+            errors.append(f"coverage.json {key}: exclusions mode and state are unsupported together")
     primary = skills[0]
     if primary in skill_names:
         text = (root / "skills" / primary / "SKILL.md").read_text(encoding="utf-8")
@@ -198,6 +209,17 @@ if engine_path:
                     f"{recorded.get('state')}/{recorded.get('fidelity')}: update "
                     f"{', '.join(entry.get('skills', []))}, skills/backtest and coverage.json"
                 )
+    # `exclusions` mirrors the engine's {mode, state}; releases before 1.6.0 report none.
+    for key in sorted(set(platforms) & set(engine_platforms)):
+        entry, live = platforms[key], engine_platforms[key]
+        live_exclusions = live.get("exclusions") if isinstance(live, dict) else None
+        recorded = entry.get("exclusions") if isinstance(entry, dict) else None
+        if isinstance(live_exclusions, dict) and live_exclusions != recorded:
+            errors.append(
+                f"{key}: opentide {engine_version} reports exclusions "
+                f"{live_exclusions.get('mode')}/{live_exclusions.get('state')}, coverage.json differs: "
+                f"update {', '.join(entry.get('skills', []))}, opentide-rule and coverage.json"
+            )
     if isinstance(reviewed, str) and VERSION_RE.match(reviewed) and engine_version:
         if compare_versions(engine_version, reviewed) > 0:
             message = (

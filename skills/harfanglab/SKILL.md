@@ -484,7 +484,14 @@ When HarfangLab content lives in `configurations.harfanglab`:
 - [ ] SIEM ingestion method documented (Syslog CEF / API).
 - [ ] No `type` under the HarfangLab tenant's `[tenants.setup]`; one tenant per manager.
 
----
+## opentide exclusions
+
+From opentide 1.6.0: `inline` for `sigma`, **not compiled yet** (`pending`); `yara` takes none. An entry that applies is `exclusion_unsupported` and fails `validate` and deploy, so keep the carve-out in the Sigma condition, commented. Not the whitelists of section 5.
+
+```yaml
+exclusions: # configurations.harfanglab; refused today
+  - {name: backup-agent, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: Image, ends_with: '\backup.exe'}]}
+```
 
 ## Backtest
 
