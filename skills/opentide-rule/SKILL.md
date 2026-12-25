@@ -135,6 +135,15 @@ What this skill asserts is the part the schema does not:
   `position: "rule"` while drafting a rule's query, so it gets the checks the
   block's query gets (`opentide validate query --platform <key> --position rule
   --file <query file>` on the command line).
+- **Read what the engine does with the query before calling it done.** From
+  opentide 1.6.0, `opentide explain query --rule <uuid>` (or the `explain_query`
+  MCP tool with `rule`) writes out what the query's text does not show: the
+  limits and defaults the platform adds, what the vendor does not document,
+  what nobody can compute from the query, and what counts as one alert. No
+  tenant is contacted. Compare it with what the objective asks for, and treat
+  each limit and each unknown as a question to answer. It needs no `--rule` for
+  a draft: `opentide explain query --platform <key> '<query>'`. Elastic's
+  languages, Lucene and YARA have no such explanation, and the command says so.
 
 ### Validating and deploying
 

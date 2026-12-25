@@ -168,6 +168,8 @@ FILTER OUT (account IN ["svc_monitoring", "svc_backup"])
 
 First check the converted query as a rule's, not a hunt's: a platform's rule can refuse what its search allows (CrowdStrike `correlate()` with another aggregate, Exabeam pipes, Sentinel `search *`). `opentide validate query --platform <key> --position rule --file <query file>`, or MCP `validate_query` with `position: "rule"`, applies the checks the rule block's query gets.
 
+Then read what the platform adds to it: `opentide explain query --platform <key> '<query>'` (from opentide 1.6.0), or MCP `explain_query`, lists the limits the query does not write, such as the number of rows a join or a search keeps, and what the vendor does not document. A limit that the hunt never reached can drop events in a rule.
+
 Run the candidate query for the production lookback window. Verify:
 - Result count within the platform's alert-per-run limit (commonly ≤ 150).
 - Results actionable (not dominated by FPs).
