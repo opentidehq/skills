@@ -319,14 +319,14 @@ Shared keys (`enabled`, `name`, `schema`, `status`, `tenants`, `flags`, `contrib
 
 | Key | Required | Sent as | Notes |
 |---|---|---|---|
-| `query` | yes | `queryCondition.queryText` | KQL, compiled with the tenant's matching `exclusions` |
+| `query` | yes | `queryCondition.queryText` | KQL, compiled with the `exclusions` that apply to the tenant |
 | `schedule` | yes (`frequency`) | `schedule` | How often the rule runs, and how far back each run reads |
 | `alert` | no | `detectionAction.alertTemplate` | Every field has a deploy-time default |
 | `entities` | no | `alertTemplate.entityMappings` | Result columns mapped to the alert's entities |
 | `actions` | no | `detectionAction.automatedActions` | Automated actions on the entities a detection finds |
 | `scope` | no | `detectionAction.organizationalScope` | `device_groups`; omitted, every device |
 | `incident` | no | `detectionAction.incidentConfiguration` | **Beta-only.** Incident correlation |
-| `exclusions` | no | appended to `queryText` | Per-tenant KQL fragments, the Sentinel exclusion shape |
+| `exclusions` | no | appended to `queryText` | Dated, owned carve-outs, the same entry as Sentinel's |
 
 `displayName` is the block `name`, else the rule `name`; `description` is the rule `description`; `status` follows the deployment status (below). A key left unset is never sent as `null`. The create leaves it out. An update cannot, because Graph's update keeps whatever the request leaves out, so it sends each key the block can set back to its default or empty: `alert.grouping` as `alertPerEvent`, `incident` as `isExcludedFromIncidentCorrelation: false`, `alert.custom_details` as `{}`, `scope.device_groups` as `[]` (every device), each entity kind and automated action as `[]`, and `schedule.lookback` as the lookback Defender fixes for the frequency (below). Removing one of these keys from a rule therefore resets it on the tenant at the next deploy.
 
@@ -419,7 +419,24 @@ Fields other than `isolation_type` and `device_groups` take a column name. A tar
 
 ### `exclusions`
 
-The Sentinel exclusion shape: `query` (a KQL fragment appended after the base query; required, may be empty), `reason` (required, never sent), optional `tenant` (limits it to that tenant) and `let` (KQL `let` bindings). Use them for tenant-specific tuning; keep shared filters in `query`.
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing `query`. Mode `inline`: deploy appends `| where not((E1) or (E2))` to `queryText`, per tenant.
+
+```yaml
+exclusions:
+  - name: scanner-hosts
+    reason: The scanner hosts enumerate every device by design.
+    owner: soc-platform
+    expires: 2027-06-30
+    match:
+      - {field: DeviceName, starts_with: scan-}
+```
+
+- `is`, `contains`, `starts_with`, `ends_with` and `cidr` all compile, strings without case. A `field` is a column the query returns.
+- `raw` (instead of `match`) is KQL stages that **keep** rows, with `let`.
+- An entry that could add alerts is refused (`exclusion_adds_alerts`); a Defender rule alerts on rows, so every form takes an entry.
+- The old `query` / `tenant` form is `exclusion_invalid`: run `opentide migrate`.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.microsoft_defender]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
 
 ### Example
 

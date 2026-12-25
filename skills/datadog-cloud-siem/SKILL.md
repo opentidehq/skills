@@ -487,7 +487,9 @@ Datadog may change its validation without notice. `--live` (Datadog's own rule v
 the offline engine on what Datadog refuses, the offline engine outranks `--live` on what never
 matches, and both outrank this skill. Never invent syntax to get past a diagnostic.
 
----
+## opentide exclusions
+
+From opentide 1.6.0 a `datadog` block takes dated, owned `exclusions` (mode `inline`); a name with letters needs `raw`. Read [references/Exclusions.md](references/Exclusions.md) before carving a benign source out of a query.
 
 ## Backtest
 

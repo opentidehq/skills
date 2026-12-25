@@ -484,7 +484,9 @@ When HarfangLab content lives in `configurations.harfanglab`:
 - [ ] SIEM ingestion method documented (Syslog CEF / API).
 - [ ] No `type` under the HarfangLab tenant's `[tenants.setup]`; one tenant per manager.
 
----
+## opentide exclusions
+
+From opentide 1.6.0 a `sigma` block takes dated, owned `exclusions` (mode `inline`); `yara` takes none. These are not the whitelists of section 5. Read [references/Exclusions.md](references/Exclusions.md) first: name the host `AgentHostname`, and a `condition` of `all of them` takes no entry.
 
 ## Backtest
 

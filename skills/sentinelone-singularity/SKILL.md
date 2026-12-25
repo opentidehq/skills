@@ -487,7 +487,9 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates ST
 - `references/DVQL-Field-Reference.md` — Deep Visibility (DVQL, S1QL 1.0) event types, field names by category (process, endpoint, network, DNS, file, registry, module), operator syntax, PowerQuery differences, and cross-platform entity alignment. Console searches only: a rule body is S1QL 2.0 (section 2).
 - `references/PowerQuery-Functions.md` — PowerQuery functions and commands, each with an example.
 
----
+## opentide exclusions
+
+From opentide 1.6.0 a `sentinel_one` block takes dated, owned `exclusions` (mode `inline`). Read [references/Exclusions.md](references/Exclusions.md) before carving a benign source out of a query.
 
 ## Backtest
 

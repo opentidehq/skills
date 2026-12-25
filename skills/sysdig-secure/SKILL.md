@@ -339,6 +339,10 @@ Falco appends `and not ((f1 cmp v1 and f2 cmp v2) or …)`. Rules:
 - Record ticket, owner and review date in the detection rule's description — the block
   has no field for them.
 
+### opentide exclusions
+
+From opentide 1.6.0 a `sysdig` block, a tuning included, takes dated, owned `exclusions` (mode `native`): deploy adds each as a Falco exception after the block's `exceptions`. Read [references/Exclusions.md](references/Exclusions.md) first: the field's type decides the operator.
+
 ---
 
 ## 8. Tuning an existing rule

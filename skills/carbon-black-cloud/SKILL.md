@@ -363,6 +363,36 @@ Scheduled Search: common Metasploit/Meterpreter default port. Adjust port list p
 
 ---
 
+## opentide exclusions
+
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: deploy writes `(<query>) AND NOT ((E1) OR (E2))` into the report's query.
+
+```yaml
+configurations:
+  carbon_black_cloud:
+    exclusions:
+      - name: qualys-scanner
+        reason: The Qualys scanner connects to SMB on every host.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: netconn_remote_ipv4, cidr: 10.20.0.0/24}
+      - name: build-host
+        reason: The build host runs the packaging tools.
+        owner: soc-platform
+        expires: 2027-06-30
+        raw: device_name:build\-01
+```
+
+- `match` takes **no strings**: `is`, `contains`, `starts_with` and `ends_with` on text are `exclusion_operator_unsupported`. Numbers and booleans compile with `is`.
+- `cidr` only on the netconn address fields: `netconn_ipv4`, `netconn_local_ipv4`, `netconn_remote_ipv4`, `netconn_proxy_ipv4` (IPv4) and their four `_ipv6` fields.
+- A string is excluded with `raw`, a Lucene expression of what is **removed**; you write its escaping.
+- An entry that could add alerts is refused (`exclusion_adds_alerts`); a watchlist report alerts on events, so every block takes an entry.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.carbon_black_cloud]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+
+---
+
 ## Backtest
 
 `opentide backtest` counts the alerts a `configurations.carbon_black_cloud` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **estimated**: one process search over the window, distinct `process_guid` per report over the watchlist's rolling hour, alerts grouped by `threat_id` (the grouping is unverified for watchlist alerts). Raw watchlist hits are reported beside the count. Limits: 30 days of events and 1,000 POSTs per 5 minutes. Needs process-search read only; nothing on watchlists, reports or alerts.

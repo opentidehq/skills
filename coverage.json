@@ -1,5 +1,5 @@
 {
-  "$comment": "Which skills cover each opentide platform, and the engine capabilities they were written against. scripts/check-opentide-coverage.sh compares this file with `opentide --json info`; `backtest` mirrors `platforms[].backtest` of that output (state, fidelity), recording the fidelity `opentide backtest` ships for the platform (`native_with` names the setting that upgrades an estimated platform to native); `macros` (Splunk only) records the search-macro contract and drift kind the skill was written against; `offline_query` (platforms whose rule queries the engine parses offline, with no tenant) records the language, profile or dialect and file suffix the skill was written against, as one object or, for a platform with several languages, a list of them; update it in the same pull request as the skills it describes. See AGENTS.md, 'Keeping skills in step with opentide'.",
+  "$comment": "Which skills cover each opentide platform, and the engine capabilities they were written against. scripts/check-opentide-coverage.sh compares this file with `opentide --json info`; `backtest` mirrors `platforms[].backtest` of that output (state, fidelity), recording the fidelity `opentide backtest` ships for the platform (`native_with` names the setting that upgrades an estimated platform to native); `exclusions` mirrors `platforms[].exclusions` (mode, state), reported from opentide 1.6.0; `macros` (Splunk only) records the search-macro contract and drift kind the skill was written against; `offline_query` (platforms whose rule queries the engine parses offline, with no tenant) records the language, profile or dialect and file suffix the skill was written against, as one object or, for a platform with several languages, a list of them; update it in the same pull request as the skills it describes. See AGENTS.md, 'Keeping skills in step with opentide'.",
   "reviewed_against": "1.5.1",
   "platforms": {
     "sentinel": {
@@ -7,6 +7,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "microsoft_defender": {
@@ -14,6 +15,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "splunk": {
@@ -21,6 +23,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "replayed"},
       "macros": {"contract": "splunk.macros::1.0", "drift_kind": "splunk_search_macro"}
     },
@@ -29,6 +32,7 @@
       "can_deploy": true,
       "can_validate": false,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "carbon_black_cloud": {
@@ -36,6 +40,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "estimated"}
     },
     "sentinel_one": {
@@ -43,6 +48,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "estimated"},
       "offline_query": {"language": "s1ql", "profile": "rule", "file_suffix": ".s1ql", "since": "1.5.0"}
     },
@@ -51,6 +57,7 @@
       "can_deploy": true,
       "can_validate": false,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "unsupported", "fidelity": null},
       "offline_query": [
         {"language": "yara", "profile": "harfanglab", "file_suffix": ".yar"},
@@ -62,6 +69,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "native"}
     },
     "sysdig": {
@@ -69,6 +77,7 @@
       "can_deploy": true,
       "can_validate": false,
       "can_query": false,
+      "exclusions": {"mode": "native", "state": "available"},
       "backtest": {"state": "unsupported", "fidelity": null}
     },
     "bitdefender": {
@@ -76,6 +85,7 @@
       "can_deploy": true,
       "can_validate": false,
       "can_query": false,
+      "exclusions": {"mode": "unsupported", "state": "unsupported"},
       "backtest": {"state": "unsupported", "fidelity": null}
     },
     "graylog": {
@@ -83,6 +93,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "exabeam": {
@@ -90,6 +101,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "replayed"}
     },
     "google_secops": {
@@ -97,6 +109,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "native"}
     },
     "datadog": {
@@ -104,6 +117,7 @@
       "can_deploy": true,
       "can_validate": true,
       "can_query": true,
+      "exclusions": {"mode": "inline", "state": "available"},
       "backtest": {"state": "available", "fidelity": "estimated", "native_with": "native_jobs"}
     }
   }

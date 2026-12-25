@@ -448,6 +448,31 @@ rules, so a SOAR or the analyst can pivot between platforms on one name.
 
 ---
 
+## opentide exclusions
+
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: deploy writes `(<query>) AND NOT ((E1) OR (E2))`.
+
+```yaml
+configurations:
+  graylog:
+    exclusions:
+      - name: service-accounts
+        reason: The vulnerability scanner accounts fail logons by design.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: user_name, starts_with: svc_scan}
+```
+
+- `is`, `contains`, `starts_with` and `ends_with` compile to a regular expression with both cases of each letter.
+- Refused (`exclusion_operator_unsupported`): `cidr`, the analysed `message` and `full_message`, and an expression over 1,000 characters.
+- `raw` (instead of `match`) is a Lucene expression of what is **removed** (`source_ip:[10.20.0.0 TO 10.20.0.255]`).
+- An entry that could add alerts is refused (`exclusion_adds_alerts`): an `aggregation` other than `count`, `card` or `max` by `>` or `>=`. The filter acts on events before they are counted.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.graylog]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+
+---
+
 ## Backtest
 
 `opentide backtest` counts the alerts a `configurations.graylog` rule would have raised over a past window and holds it to the alert budget; read the `backtest` skill for when to run it and how to read a result. Fidelity **replayed** through `POST /api/search/messages` and `/api/search/aggregate`. A budget counts the events of a definition with `alert: true`; events of `alert: false` definitions are reported beside the count. A rule with `stream_categories` is `unsupported` (the search API takes no categories). A rule that names `streams` is read from them, and from the tenant's default source when it names none; a tenant with no default leaves the data-presence count unanswered.
