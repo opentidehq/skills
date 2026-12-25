@@ -43,6 +43,7 @@ Keep `SKILL.md` under 500 lines, a limit marketplaces enforce. Move lookup table
 |---|---|
 | `detection-engineering` | Hunt-to-rule lifecycle, platform pairing |
 | `backtest` | Alert budgets — `opentide backtest`, reading a result, `backtest.toml` budgets and exceptions, tuning a noisy rule |
+| `lint` | Findings of `opentide lint` — what each level asks, checking `assumes`, changing the rule or allowing the finding with a reason |
 | `threat-hunting` | ABLE hypothesis framework, hunt conversion |
 | `mitre-attack` | ATT&CK mapping discipline (v19 baseline) |
 

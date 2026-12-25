@@ -310,7 +310,7 @@ Key sequences and suppression on the stable identifiers (`host.id`, `process.ent
 - [ ] ATT&CK techniques on the rule or objective; nothing Mobile/ICS expected in Elastic.
 - [ ] `required_fields`, `integration`, `guide.investigation`, `guide.setup`, `highlighted_fields`, `false_positives` filled.
 - [ ] Response actions only on high-fidelity rules.
-- [ ] `opentide validate` and `opentide lint` clean; `validate query --platform elastic --live` passes on a staging tenant; `deploy --dry-run` body reviewed.
+- [ ] `opentide validate` clean and every `opentide lint` finding answered (`lint`); `validate query --platform elastic --live` passes on a staging tenant; `deploy --dry-run` body reviewed.
 
 ---
 

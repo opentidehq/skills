@@ -2,7 +2,7 @@
   "version": 1,
   "source": "OpenTideHQ/skills",
   "ref": "main",
-  "generated_at": "2026-12-24T19:04:14Z",
+  "generated_at": "2026-12-25T18:11:10Z",
   "skills": [
     {
       "slug": "active-directory",
@@ -93,6 +93,11 @@
       "slug": "kusto-query-language",
       "name": "kusto-query-language",
       "description": "Platform-agnostic Kusto Query Language (KQL) patterns, optimisation rules, anti-patterns, and correlation techniques shared by Microsoft Sentinel and Microsoft Defender Advanced Hunting. Covers operator hierarchy, filter ordering, joins, summarise patterns, commenting discipline, false-positive engineering, IOC templates, and bug-class anti-patterns. Use when authoring or reviewing any KQL — pair with microsoft-sentinel or microsoft-defender for table schemas, ingestion semantics, and platform-native rule constraints."
+    },
+    {
+      "slug": "lint",
+      "name": "lint",
+      "description": "What to do with a finding of opentide lint: what each level (error, warning, advisory, info) asks of an agent, how to check the premises listed under assumes, when to change the rule and when to accept the finding with a \"# opentide:allow <code> -- <reason>\" comment, and what a good reason is. Also the questions no lint can ask about evasion: which harmless event uses up a first-seen alert, whether the log records the process that really started another, and whether an option can sit in a config file, with LOLBAS, GTFOBins and LOOBins for what else can do the same. Use when lint, the editor or CI reports a finding on an object, when a message asks a question, when adding, reviewing or removing an allow comment, or when writing a rule on a first-seen value, a parent process or a command-line option."
     },
     {
       "slug": "linux-internals",
