@@ -230,6 +230,7 @@ These skills describe a framework that releases often. A skill that names a plat
 - [`coverage.json`](coverage.json) maps every opentide platform key to its skills and records the engine capabilities (`can_deploy`, `can_validate`, `can_query`) they were written against, plus `reviewed_against`: the last opentide release reviewed for skill impact.
 - `./scripts/check-opentide-coverage.sh` runs offline inside `validate-skills.sh`: every skill it names exists, and each platform's first skill names its `configurations.<key>`.
 - `./scripts/check-opentide-coverage.sh --engine` compares it with `opentide --json info` from the installed release. CI runs it on every pull request and daily against the latest PyPI release; the daily run is `--strict`, so an unreviewed release fails it and opens a *Review skills against opentide X* issue.
+- **opentide's nightly runs it too, with `--next`, on its own unreleased build**, so a capability that changed there fails before the release. When you write a skill for a change that is not out yet, record its flag under the platform's `next` in `coverage.json` (`"next": {"since": "1.6.0", "can_validate": true}`): the published release is held to the old value, that build and the release to the new one. Once the release is out, move it into the entry.
 
 **On each opentide release** (or when that issue opens), read the release's `CHANGELOG.md` entries and act on each that applies:
 
