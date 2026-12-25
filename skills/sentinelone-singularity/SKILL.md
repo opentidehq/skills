@@ -489,7 +489,7 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates ST
 
 ## opentide exclusions
 
-Not compiled yet for `sentinel_one` (`pending`): an entry that applies fails `validate` and deploy. See [references/Exclusions.md](references/Exclusions.md).
+From opentide 1.6.0 a `sentinel_one` block takes dated, owned `exclusions` (mode `inline`). Read [references/Exclusions.md](references/Exclusions.md) before carving a benign source out of a query.
 
 ## Backtest
 

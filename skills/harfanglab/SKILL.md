@@ -486,12 +486,7 @@ When HarfangLab content lives in `configurations.harfanglab`:
 
 ## opentide exclusions
 
-From opentide 1.6.0: `inline` for `sigma`, **not compiled yet** (`pending`); `yara` takes none. An entry that applies is `exclusion_unsupported` and fails `validate` and deploy, so keep the carve-out in the Sigma condition, commented. Not the whitelists of section 5.
-
-```yaml
-exclusions: # configurations.harfanglab; refused today
-  - {name: backup-agent, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: Image, ends_with: '\backup.exe'}]}
-```
+From opentide 1.6.0 a `sigma` block takes dated, owned `exclusions` (mode `inline`); `yara` takes none. These are not the whitelists of section 5. Read [references/Exclusions.md](references/Exclusions.md) first: name the host `AgentHostname`, and a `condition` of `all of them` takes no entry.
 
 ## Backtest
 

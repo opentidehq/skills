@@ -312,7 +312,7 @@ Exclusions are the most dangerous part of an MDR: they create blind spots. When 
 1. **Look first.** `opentide exclusions explain <rule> --tenant <tenant>` shows what already applies and the query deploy would send; `opentide exclusions list` shows the rest. MCP: `explain_exclusions`, `list_exclusions`.
 2. **Give every entry an `owner`, a `reason` and an `expires`.** The engine lets a rule entry without `tenants` omit `expires`; do not use that without the person agreeing. Never invent an owner: ask.
 3. **Keep it narrow**: the fewest tenants, and conditions (all must hold) that name the source exactly.
-4. **Check the platform** in its skill. `sentinel`, `microsoft_defender`, `splunk`, `graylog`, `carbon_black_cloud`, `elastic`, `google_secops` and `datadog` compile them. `crowdstrike`, `sentinel_one`, `harfanglab`, `exabeam` and `sysdig` do not yet, and `bitdefender` never will: there an applying entry fails `validate` and deploy.
+4. **Check the platform** in its skill. Every platform but `bitdefender` compiles them. There, and on a HarfangLab YARA rule or an Elastic `machine_learning` rule, an applying entry fails `validate` and deploy.
 5. **Verify.** `opentide validate`, then `explain` again and read the compiled query. `exclusion_adds_alerts` means the rule could alert *more* with the entry: follow the message; do not get round it with `raw`.
 
 ```yaml

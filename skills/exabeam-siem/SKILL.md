@@ -384,14 +384,33 @@ Search. Never invent syntax to get past a diagnostic.
 
 ## opentide exclusions
 
-From opentide 1.6.0: mode `inline`, **not compiled yet** (`pending`). An entry that applies is `exclusion_unsupported`, failing `validate` and that tenant's deploy, so do not write one: keep the carve-out in the query, commented with owner, reason and review date.
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: deploy writes `(<query>) AND NOT ((E1) OR (E2))` into **every** `sequences[].query`, per tenant.
 
 ```yaml
-exclusions: # the shape for configurations.exabeam; refused today
-  - {name: scanner-subnet, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: src_ip, cidr: 10.20.0.0/24}]}
+configurations:
+  exabeam:
+    exclusions:
+      - name: vulnerability-scanner
+        reason: The vulnerability scanner fails logons by design.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: src_ip, cidr: 10.20.0.0/24}
+          - {field: user, starts_with: svc_scan}
+      - name: scanner-table
+        reason: The scanner addresses are kept in a context table.
+        owner: soc-platform
+        expires: 2027-06-30
+        raw: src_ip IN "Scanners"
 ```
 
-Once compiled, every `sequences[].query` takes `AND NOT (…)`, `cidr` is IPv4 only, and a threshold that alerts on too few takes no entry. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+- `is`, `contains`, `starts_with`, `ends_with` and `cidr` compile. A string is a case-insensitive regular expression (`RGXi`); `cidr` is `field:[10.20.0.0/24]`.
+- The type of a CIM field decides the value (`exclusion_operator_unsupported`): no number or boolean without quotes on a text field (write `is: "4625"`), no string on a number, boolean or time field, and `cidr` only on an address field, IPv4 only. A field the catalogue does not list is compared as you write it.
+- Name fields every sequence's events carry: an event that lacks the field is never excluded.
+- `raw` (instead of `match`) is a filter expression of what is **removed**. One that reads a context table is a negated group of its own, and counts toward Exabeam's two tables per query.
+- An entry that could add alerts is refused (`exclusion_adds_alerts`): a threshold `less_than`, or a `min`, `sum` or `average` function. The filter acts on events before they are counted.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.exabeam]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
 
 ---
 

@@ -1,10 +1,29 @@
 # SentinelOne and opentide exclusions (opentide 1.6.0)
 
-From opentide 1.6.0: mode `inline`, **not compiled yet** (`pending`). An entry that applies is `exclusion_unsupported`, failing `validate` and that tenant's deploy, so do not write one: keep the carve-out in the query, commented with owner, reason and review date. The console exclusions of section 6 are separate.
+Mode `inline`: deploy writes `(<query>) AND !((E1) OR (E2))` into `condition.single_event.query`, or into **every** `condition.correlation.sub_queries[].query`, per tenant. The console exclusions of section 6 are separate.
 
 ```yaml
-exclusions: # the shape for configurations.sentinel_one; refused today
-  - {name: backup-agent, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: src.process.name, is: backup.exe}]}
+configurations:
+  sentinel_one:
+    exclusions:
+      - name: backup-agent
+        reason: The backup agent runs encoded PowerShell nightly.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: endpoint.name, starts_with: bkp-}
+          - {field: src.process.name, is: backup.exe}
+      - name: temp-installers
+        reason: The packaging tool starts numbered temporary processes.
+        owner: soc-platform
+        expires: 2027-06-30
+        raw: src.process.name matches '^tmp[0-9]+'
 ```
 
-Once compiled, every query of the rule takes `AND !((E1) OR (E2))`, strings compare without case and `cidr` is IPv4 only. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+- `is`, `contains`, `starts_with`, `ends_with` and `cidr` compile, strings without case. Each condition first tests that the field is present (`endpoint.name = * AND …`), so an event without it stays.
+- `cidr` is `net_ipsubnet`, IPv4 only, on a field that holds an address. A string on a number or boolean field is `exclusion_operator_unsupported`: write `is: 443`, without quotes.
+- A sub-query longer than 8,192 characters with its exclusions is `exclusion_query`.
+- `raw` (instead of `match`) is an S1QL expression of what is **removed**.
+- Every rule takes an entry: none is `exclusion_adds_alerts`. In a correlation the filter acts on events before they are counted, so a sub-query's matches are lower.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.sentinel_one]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.

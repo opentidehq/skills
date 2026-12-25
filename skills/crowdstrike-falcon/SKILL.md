@@ -370,14 +370,33 @@ From the release after opentide 1.4.1, a pull request's `PREVIEW` job creates co
 
 ## opentide exclusions
 
-From opentide 1.6.0: mode `inline`, **not compiled yet** (`pending`). An entry that applies is `exclusion_unsupported`, failing `validate` and that tenant's deploy, so do not write one: keep the carve-out in the query, commented with owner, reason and review date. Falcon console exclusions are separate and stay in the console.
+From opentide 1.6.0, carve a known benign source out with an entry, not by editing the query. Mode `inline`: deploy adds `| !((E1) or (E2))` after the query, per tenant, then one `| !cidr(…)` per network. Falcon console exclusions are separate and stay in the console.
 
 ```yaml
-exclusions: # the shape for configurations.crowdstrike; refused today
-  - {name: build-agent, reason: Known benign, owner: soc-platform, expires: 2027-06-30, match: [{field: ComputerName, is: build-agent-01}]}
+configurations:
+  crowdstrike:
+    exclusions:
+      - name: build-agent
+        reason: The build agent runs encoded PowerShell to sign artefacts.
+        owner: soc-platform
+        expires: 2027-06-30
+        match:
+          - {field: ComputerName, is: build-agent-01}
+          - {field: CommandLine, contains: Sign-Artefact}
+      - name: scanner-hosts
+        reason: The scanner hosts run encoded commands weekly.
+        owner: soc-platform
+        expires: 2027-06-30
+        raw: '| !in(field="ComputerName", values=["scan-*"])'
 ```
 
-Once compiled, the filter follows the query as `| !(…)`, and `cidr` must be its entry's only condition. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
+- `is`, `contains`, `starts_with` and `ends_with` compile to case-insensitive regular expressions (`ComputerName=/^build-agent-01$/i`).
+- `cidr` must be its entry's **only** condition (`{field: RemoteAddressIP4, cidr: 10.20.0.0/24}`): CQL joins no function to a filter.
+- The filter acts on the result: after `groupBy()`, name only a field the query still returns.
+- `raw` (instead of `match`) is stages of filters and filter functions, which **keep** the events that match, so negate what you remove. Another function, such as `sample()`, or an assignment is `exclusion_not_a_filter`.
+- Every rule takes an entry: none is `exclusion_adds_alerts`.
+
+An exclusion shared by several rules goes in `.opentide/configurations/exclusions.toml`, under `[[exclusions.match.crowdstrike]]`, targeted by `rules` or `flags`. Entry fields, commands and the upkeep job: `opentide-rule`, `references/Exclusions.md`.
 
 ---
 

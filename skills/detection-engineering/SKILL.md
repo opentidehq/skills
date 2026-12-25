@@ -322,7 +322,7 @@ When an MDR object targets multiple `configurations.*` keys (e.g., both `sentine
 
 - [ ] Each platform configuration compiles/validates in its native environment.
 - [ ] Detection logic is semantically equivalent across platforms (same behaviour detected, same entity scope).
-- [ ] Each platform block carries its own `exclusions`: field names differ, and some platforms compile none yet (`opentide-rule`).
+- [ ] Each platform block carries its own `exclusions`: field names differ, and Bitdefender takes none (`opentide-rule`).
 - [ ] Entity mapping uses each platform's native field conventions.
 - [ ] Alert severity and response actions are calibrated per platform (a "Medium" in one SIEM may not map to "Medium" in another).
 - [ ] Differences between tenants of one platform (a lower severity in staging, no actions for a noisy rule) are the platform file's `[[modifiers]]`, not copies of the rule; `opentide validate` checks each rule as each tenant receives it, and `deploy --dry-run` shows each tenant's body (`opentide-rule`).

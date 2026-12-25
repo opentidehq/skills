@@ -13,7 +13,7 @@ An exclusion removes matches that are expected on some tenants, for a stated rea
 | `enabled` | `false` keeps the entry without applying it |
 | `tenants` | Tenants of the block it applies to; left out, every one |
 | `match` | Conditions that must all hold: a `field` of the platform's language and one of `is` (value or list), `contains`, `starts_with`, `ends_with`, `cidr` |
-| `raw` | Instead of `match`: a filter in the platform's language |
+| `raw` | Instead of `match`: a filter in the platform's language. None on `harfanglab`, `sysdig`, or an `elastic` rule other than `esql` |
 | `let` | KQL only, with `raw` |
 
 Values are literal (`*`, `?` and `\` have no meaning) and strings compare without case. There is no regex or negation. What a platform cannot compile exactly is `exclusion_operator_unsupported`: do not widen the entry to get past it.
@@ -45,11 +45,10 @@ cidr = "10.20.0.0/24"
 
 | Platform | Mode | Compiled |
 |---|---|---|
-| `sentinel`, `microsoft_defender`, `splunk`, `graylog`, `carbon_black_cloud`, `google_secops`, `datadog` | `inline` | yes |
+| `sentinel`, `microsoft_defender`, `splunk`, `sentinel_one`, `crowdstrike`, `carbon_black_cloud`, `graylog`, `exabeam`, `google_secops`, `datadog` | `inline` | yes |
 | `elastic` | `inline` | yes, except `machine_learning` rules |
-| `sentinel_one`, `crowdstrike`, `exabeam` | `inline` | not yet |
-| `harfanglab` | `inline` for Sigma; YARA none | not yet |
-| `sysdig` | `native` | not yet |
+| `harfanglab` | `inline` for Sigma; YARA none | Sigma rules |
+| `sysdig` | `native` (Falco exceptions) | yes |
 | `bitdefender` | `unsupported` | never |
 
 ## Entries that would add alerts
