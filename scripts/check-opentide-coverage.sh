@@ -6,11 +6,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENGINE=false
 STRICT=false
+NEXT=false
 OPENTIDE_BIN="${OPENTIDE_BIN:-opentide}"
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/check-opentide-coverage.sh [--engine] [--strict]
+Usage: ./scripts/check-opentide-coverage.sh [--engine] [--strict] [--next]
 
   (default)  Offline: coverage.json names only existing skills, and each platform's
              first skill names its configuration key (configurations.<key>).
@@ -20,6 +21,9 @@ Usage: ./scripts/check-opentide-coverage.sh [--engine] [--strict]
              fidelity have changed.
   --strict   With --engine, also fail when the installed opentide is newer than
              coverage.json's reviewed_against (otherwise a warning).
+  --next     With --engine, the installed opentide is a build of the next release:
+             a platform's `next` flags apply. Without it they apply from the release
+             that their `since` names.
 EOF
 }
 
@@ -27,6 +31,7 @@ for arg in "$@"; do
   case "${arg}" in
     --engine) ENGINE=true ;;
     --strict) STRICT=true ;;
+    --next) NEXT=true ;;
     -h | --help)
       usage
       exit 0
@@ -53,7 +58,7 @@ if [[ "${ENGINE}" == true ]]; then
   (cd "${WORKDIR}" && env -u OPENTIDE_REPO_ROOT "${OPENTIDE_BIN}" --json info >"${ENGINE_JSON}")
 fi
 
-python3 - "${ROOT}" "${ENGINE_JSON}" "${STRICT}" <<'PY'
+python3 - "${ROOT}" "${ENGINE_JSON}" "${STRICT}" "${NEXT}" <<'PY'
 import json
 import os
 import re
@@ -63,6 +68,7 @@ from pathlib import Path
 root = Path(sys.argv[1])
 engine_path = sys.argv[2]
 strict = sys.argv[3] == "true"
+next_build = sys.argv[4] == "true"
 in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
 CAPABILITIES = ("can_deploy", "can_validate", "can_query")
 FIDELITIES = ("native", "replayed", "estimated")
@@ -102,6 +108,17 @@ for key, entry in platforms.items():
     for flag in CAPABILITIES:
         if not isinstance(entry.get(flag), bool):
             errors.append(f"coverage.json {key}: {flag} must be true or false")
+    upcoming = entry.get("next")
+    if upcoming is not None and not (
+        isinstance(upcoming, dict)
+        and VERSION_RE.match(str(upcoming.get("since")))
+        and len(upcoming) > 1
+        and all(k in CAPABILITIES and isinstance(v, bool) for k, v in upcoming.items() if k != "since")
+    ):
+        errors.append(
+            f"coverage.json {key}: next must hold a release in since, and the "
+            f"{' / '.join(CAPABILITIES)} flags that change in it"
+        )
     backtest = entry.get("backtest")
     if not isinstance(backtest, dict):
         errors.append(f"coverage.json {key}: backtest must be an object with state and fidelity")
@@ -173,6 +190,11 @@ if engine_path:
         entry, live = platforms[key], engine_platforms[key]
         if not isinstance(entry, dict):
             continue
+        upcoming = entry.get("next")
+        if isinstance(upcoming, dict) and (
+            next_build or compare_versions(engine_version, str(upcoming.get("since"))) >= 0
+        ):
+            entry = {**entry, **upcoming}
         for flag in CAPABILITIES:
             if flag in live and entry.get(flag) != live[flag]:
                 errors.append(
