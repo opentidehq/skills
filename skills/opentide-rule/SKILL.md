@@ -142,8 +142,9 @@ What this skill asserts is the part the schema does not:
   what nobody can compute from the query, and what counts as one alert. No
   tenant is contacted. Compare it with what the objective asks for, and treat
   each limit and each unknown as a question to answer. It needs no `--rule` for
-  a draft: `opentide explain query --platform <key> '<query>'`. Elastic's
-  languages, Lucene and YARA have no such explanation, and the command says so.
+  a draft: `opentide explain query --platform <key> '<query>'`. Its
+  "Not said of the rule" names what the explanation leaves out, such as an
+  Elastic rule's `filters`. YARA rules have none, since they read files.
 
 ### Validating and deploying
 
