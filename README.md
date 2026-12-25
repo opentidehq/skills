@@ -1,22 +1,22 @@
+[![opentide skills: Detection engineering for your coding agent.](https://raw.githubusercontent.com/opentidehq/.github/main/assets/readme/skills.svg)](https://opentide.org)
+
 # opentide skills
 
-<p align="center">
-  <img src="docs/opentide-logo.svg" alt="opentide" width="280">
-</p>
+What a coding agent should know before it writes a detection: how to model a threat, decide what to detect, and write the rule and its query for each platform. One plugin, `opentide`, for every agent below.
+
+[Install](#install) · [All the skills](skills/README.md) · [skills.sh](https://skills.sh/opentidehq/skills) · [opentide.org](https://opentide.org)
 
 [![skills.sh](https://skills.sh/b/opentidehq/skills)](https://skills.sh/opentidehq/skills)
 
-Canonical home for opentide detection skills. The plugin `opentide` teaches agents to model threats, define what to detect, and write the rules and queries. The machine-readable catalogue for `opentide setup skills` is [`manifest.json`](manifest.json).
-
 ## Install
 
-Install the opentide MCP server once. The plugin starts it as `opentide mcp start` on `PATH`.
+First install opentide. The plugin starts its MCP server, `opentide mcp start`, from your `PATH`.
 
 ```bash
 pip install --upgrade opentide
 ```
 
-The same command moves to the latest release. Then use the command for your agent. Each one installs this repository.
+Then use the command for your agent:
 
 | | Agent | Command |
 | --- | --- | --- |
@@ -29,17 +29,38 @@ The same command moves to the latest release. Then use the command for your agen
 | <img src="docs/marketplace-codex.svg" width="36" height="36" alt="OpenAI Codex"> | **Codex** | In this repo, run `/plugins` and install **opentide** |
 | <img src="docs/marketplace-kiro.svg" width="36" height="36" alt="Kiro"> | **Kiro** | Powers → **Add Custom Power** → **Import from GitHub** → `https://github.com/opentidehq/skills` |
 
-Copy [`AGENTS.md`](AGENTS.md) into a detection project when the agent reads project instructions from the workspace root.
+For VS Code, turn on `chat.plugins.enabled` first. The notes for each agent are in [docs/install.md](docs/install.md).
 
-VS Code needs `chat.plugins.enabled`. A conforming client starts `opentide mcp start` in this plugin root. Point the server at the detection content repository when that working directory is this skills repository. See the [opentide MCP configuration](https://github.com/opentidehq/opentide/blob/development/docs/mcp/configuration.md).
+If the MCP server starts in this plugin's folder instead of your project, point it at your detection repository: [MCP configuration](https://opentide.org/docs/mcp/configuration/). An agent that reads its instructions from the project can also use a copy of [`AGENTS.md`](AGENTS.md).
 
-[`skills.sh.json`](skills.sh.json) groups the [skills.sh repository page](https://skills.sh/opentidehq/skills). skills.sh reads that file from the default branch on the next `npx skills add`.
+## What your agent learns
 
-Longer notes for each harness: [docs/install.md](docs/install.md).
+| | Skills |
+| --- | --- |
+| **opentide objects** | [Threats](skills/opentide-threat/SKILL.md), [objectives](skills/opentide-objective/SKILL.md), [rules](skills/opentide-rule/SKILL.md) and [the telemetry they depend on](skills/opentide-visibility/SKILL.md) |
+| **Detection practice** | [Detection engineering](skills/detection-engineering/SKILL.md), [backtesting](skills/backtest/SKILL.md), [threat hunting](skills/threat-hunting/SKILL.md) and [MITRE ATT&CK](skills/mitre-attack/SKILL.md) |
+| **Platforms** | [KQL](skills/kusto-query-language/SKILL.md), [Sentinel](skills/microsoft-sentinel/SKILL.md), [Defender](skills/microsoft-defender/SKILL.md), [Splunk](skills/splunk-spl-processing/SKILL.md), [CrowdStrike](skills/crowdstrike-falcon/SKILL.md), [Elastic](skills/elastic-security/SKILL.md), [SentinelOne](skills/sentinelone-singularity/SKILL.md), [Carbon Black](skills/carbon-black-cloud/SKILL.md), [HarfangLab](skills/harfanglab/SKILL.md), [Sysdig](skills/sysdig-secure/SKILL.md), [Bitdefender](skills/bitdefender-gravityzone/SKILL.md), [Graylog](skills/graylog/SKILL.md), [Exabeam](skills/exabeam-siem/SKILL.md), [Google SecOps](skills/google-secops/SKILL.md) and [Datadog](skills/datadog-cloud-siem/SKILL.md) |
+| **Cloud and identity** | [AWS](skills/amazon-web-services/SKILL.md), [Azure](skills/microsoft-azure/SKILL.md), [Google Cloud](skills/google-cloud-platform/SKILL.md), [Entra ID](skills/entra-id/SKILL.md), [Okta](skills/okta-identity/SKILL.md) and [identity providers](skills/identity-providers/SKILL.md) |
+| **How systems work** | [Windows](skills/windows-internals/SKILL.md) and [its event logs](skills/windows-event-logs/SKILL.md), [Active Directory](skills/active-directory/SKILL.md), [Linux](skills/linux-internals/SKILL.md), [macOS](skills/macos-internals/SKILL.md), [networks](skills/network-protocols/SKILL.md) and [email](skills/email-and-collaboration/SKILL.md) |
 
-## Architecture
+## Contributing
 
-Skills live once under `skills/`. Harness manifests at the repository root point at that tree.
+1. Edit skills under `skills/<skill-name>/SKILL.md`.
+2. Run `./scripts/validate-skills.sh` (frontmatter, manifest drift, plugin versions and `coverage.json`).
+3. Regenerate the catalogue: `./scripts/build-manifest.sh` (commits `manifest.json`).
+4. With the latest opentide installed, run `./scripts/check-opentide-coverage.sh --engine`.
+5. Open a pull request. CI runs the same checks, and daily checks the latest opentide release.
+
+Skills track opentide releases: every platform opentide deploys to has a skill, and each release is reviewed for skill impact. The process is in [AGENTS.md](AGENTS.md#keeping-skills-in-step-with-opentide).
+
+`manifest.json` is the catalogue source for `opentide setup skills discover|show|install`. Harness plugin manifests at the repo root still point at `./skills/`.
+
+See [`skills/README.md`](skills/README.md) for authoring conventions.
+
+<details>
+<summary>How the repository is laid out</summary>
+
+Each skill is kept once, under `skills/`. The manifests at the root point every agent at that folder.
 
 ```
 plugin.json                      # Agent Plugins 1.0.0 manifest
@@ -56,39 +77,11 @@ steering/                        # Kiro workflow routing (points at skills/)
 rules/                           # Cursor rules (optional)
 ```
 
-Install-time caching may copy files into a local plugin cache on the user's machine. That cache is platform behaviour, and this repository keeps a single copy.
+[`manifest.json`](manifest.json) is the catalogue `opentide setup skills` reads, and [`skills.sh.json`](skills.sh.json) groups the page on skills.sh.
 
-## Still to publish
+</details>
 
-These installs work from GitHub today. Each listing below needs the maintainer's account; what to enter is in [docs/publishing.md](docs/publishing.md), and [#19](https://github.com/opentidehq/skills/issues/19) tracks them.
-
-| Catalogue | Where to submit |
-| --- | --- |
-| Claude plugin directory | [claude.ai/directory/manage](https://claude.ai/directory/manage), as a **Plugin bundle** |
-| Cursor Marketplace | [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish) |
-| Awesome Copilot | [External plugin submission](https://github.com/github/awesome-copilot/issues/new?template=external-plugin.yml) issue |
-| ChatGPT and Codex directory | [platform.openai.com/plugins](https://platform.openai.com/plugins), as a ZIP without the MCP server |
-| Kiro registry | [kiro.dev/registry/submit](https://kiro.dev/registry/submit/?type=power) |
-
-GitHub skill search already finds these skills: `gh skill search opentide --owner opentidehq`.
-
-When this plugin starts the MCP server in its own directory, the server serves the host's project ([opentide#431](https://github.com/opentidehq/opentide/issues/431)).
-
-## Contributing
-
-1. Edit skills under `skills/<skill-name>/SKILL.md`.
-2. Run `./scripts/validate-skills.sh` (frontmatter, manifest drift, plugin versions and `coverage.json`).
-3. Regenerate the catalogue: `./scripts/build-manifest.sh` (commits `manifest.json`).
-4. With the latest opentide installed, run `./scripts/check-opentide-coverage.sh --engine`.
-5. Open a pull request. CI runs the same checks, and daily checks the latest opentide release.
-
-Skills track opentide releases: every platform opentide deploys to has a skill, and each release is reviewed for skill impact. The process is in [AGENTS.md](AGENTS.md#keeping-skills-in-step-with-opentide).
-
-`manifest.json` is the catalogue source for `opentide setup skills discover|show|install`. Harness plugin manifests at the repo root still point at `./skills/`.
-
-See [`skills/README.md`](skills/README.md) for authoring conventions.
-
-The opentide mark is copied from [opentidehq/.github](https://github.com/opentidehq/.github/tree/main/assets/svg) (`logo-normal.svg`, `icon-normal.svg`). Marketplace marks in this README identify install targets and belong to their respective owners.
+The marketplaces the plugin is not listed on yet, and how to submit it, are in [docs/publishing.md](docs/publishing.md) ([#19](https://github.com/opentidehq/skills/issues/19)).
 
 ## Privacy
 
@@ -104,6 +97,17 @@ The MCP server declared in [`mcp.json`](mcp.json) is stdio. It runs locally, aga
 | Security disclosure | `digit-ec-opentide@ec.europa.eu` — please do not open a public issue |
 | Maintainer | opentidehq · [opentide.org](https://opentide.org) |
 
-## License
+## The opentide project
 
-Licensed under the [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).
+| Repository | What it is |
+| --- | --- |
+| [opentide](https://github.com/opentidehq/opentide) | The CLI, the MCP server, the language server and the SDKs |
+| [specifications](https://github.com/opentidehq/specifications) | What a threat, an objective, a rule and each platform's block mean |
+| [library](https://github.com/opentidehq/library) | Threats, objectives and rules anyone can reuse |
+| [explorer](https://github.com/opentidehq/explorer) | An app to read a detection library and see its gaps |
+| [vscode-extension](https://github.com/opentidehq/vscode-extension) | The workbench for VS Code, Cursor and other editors |
+| [website](https://github.com/opentidehq/website) | [opentide.org](https://opentide.org): the docs, the blog and the changelog |
+
+## Licence
+
+[EUPL-1.2](LICENSE). The marks in the install table belong to their owners.
