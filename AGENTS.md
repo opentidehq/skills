@@ -178,6 +178,7 @@ Unless explicitly commissioned:
 |---|---|
 | `detection-engineering` | Cross-object sequencing, hunt-to-rule conversion (7-step), platform pairing matrix, maturity progression, PR scope discipline |
 | `backtest` | Alert budgets and `opentide backtest` — when to run it, reading status, level and fidelity, `backtest.toml` budgets and exceptions (two-PR flow), tuning a noisy rule, the `backtest_rule` MCP tool, `--plan` |
+| `lint` | Answering the findings of `opentide lint` — what each level asks, checking a finding's `assumes`, change the rule or allow it with a reason (`# opentide:allow`), and three evasion questions no lint asks |
 | `threat-hunting` | Hypothesis discipline (ABLE), confidence/relevance/priority scoring, archetypes, data-gap analysis, hunt → opentide content conversion |
 | `mitre-attack` | ATT&CK technique/sub-technique selection, tactic assignment, version pinning, revocation handling, coverage analysis |
 

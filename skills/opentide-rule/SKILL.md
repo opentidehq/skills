@@ -70,7 +70,7 @@ right object to reach for, how to decide what belongs in it, and what separates
 a good one from a passable one.
 
 For *what fields exist*, read the schema. For *is this valid*, run
-`opentide validate`, or `opentide lint` for style, or the `validate_rule` and
+`opentide validate`, then `opentide lint` for what a valid rule still gets wrong, or the `validate_rule` and
 `validation_report` MCP tools for a single object. A validator error outranks
 anything written in this skill.
 
@@ -245,6 +245,10 @@ What this skill asserts is the part the schema does not:
   nothing about the query: that check is listed under `unverified`, and a run
   whose only failures are such checks exits 2 with `query_unverified`; run it
   again later rather than changing the query.
+- **A `lint` finding is answered, not silenced** (from opentide 1.7.0). Change the
+  rule, or accept the finding with `# opentide:allow <code> -- <reason>` on the
+  `query:` line, or ask. An `info` finding is a question, shown only with `--verbose` or
+  `--json`. Load `lint` before you act on one.
 - **`lint.toml` tunes severity per code**: `[<check>.codes]`, for example
   `[queries.codes] kql_join_summarize_before_project = "info"` (`off` drops a
   code). It cannot change an engine error, which `validate` reports.
@@ -274,6 +278,18 @@ What this skill asserts is the part the schema does not:
   `deploy_plan` (`deploy --dry-run`); the platform skill says what its body
   holds (Elastic's `api_request` is `{payload, block}`).
 
+
+## Three questions no lint asks
+
+Ask them while you write the rule, and put the answer in the pull request (`lint`, section 6):
+
+- **It alerts on a first-seen value:** which harmless event would use up the alert, and can the key also
+  hold what was done?
+- **It tests a parent process on Windows:** does this source record the process that really started it?
+- **It tests a command-line option:** can the option sit in a config file or an environment variable
+  instead? Then propose a second rule on the effect, such as the connection or the file.
+
+---
 
 ## Response procedure authoring
 
@@ -398,6 +414,7 @@ Avoid shipping vendor-specific artefacts your manifest does not advertise — ex
 - [ ] Platform `configurations.*.query` follows the relevant query language + platform skill.
 - [ ] Entity mappings (Sentinel) or risk objects (Splunk) populated.
 - [ ] Exclusions carry `reason` and are tenant-scoped.
+- [ ] Every `opentide lint` finding is answered: changed, allowed with a reason, or put to a person (`lint`).
 - [ ] No commented-out platform blocks remain.
 - [ ] Thresholds documented with rationale.
 - [ ] Risk scores documented with rationale.
@@ -408,6 +425,7 @@ Avoid shipping vendor-specific artefacts your manifest does not advertise — ex
 
 - Upstream **`opentide-objective`** for signal specifications.
 - Upstream **`opentide-threat`** for threat context.
+- **`lint`** for the findings of `opentide lint` and the allow comment.
 - **`detection-engineering`** for hunt-to-rule conversion lifecycle.
 - **`mitre-attack`** for technique precision in platform metadata.
 - **Platform/query skills** for query authoring discipline.

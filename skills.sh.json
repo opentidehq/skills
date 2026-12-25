@@ -18,6 +18,7 @@
       "skills": [
         "detection-engineering",
         "backtest",
+        "lint",
         "threat-hunting",
         "mitre-attack"
       ]

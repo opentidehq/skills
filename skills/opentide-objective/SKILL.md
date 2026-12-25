@@ -70,7 +70,7 @@ right object to reach for, how to decide what belongs in it, and what separates
 a good one from a passable one.
 
 For *what fields exist*, read the schema. For *is this valid*, run
-`opentide validate`, or `opentide lint` for style, or the `validation_report`
+`opentide validate`, then `opentide lint` (its findings: the `lint` skill), or the `validation_report`
 MCP tool with a `uuid` or `file` for a single object (`validate_rule` takes
 rules only). A validator error outranks
 anything written in this skill.
